@@ -32,6 +32,12 @@ ESCUDOS_SERIE_A_2027 = {
     "corinthians": "https://i.postimg.cc/xCLGJj9W/Corinthians-logo-escudo.png",
     "sc corinthians": "https://i.postimg.cc/xCLGJj9W/Corinthians-logo-escudo.png",
     "sport club corinthians paulista": "https://i.postimg.cc/xCLGJj9W/Corinthians-logo-escudo.png",
+    "novorizontino": "https://i.postimg.cc/g0xbPQGY/images-removebg-preview.png",
+    "gremio novorizontino": "https://i.postimg.cc/g0xbPQGY/images-removebg-preview.png",
+    "novo horizontino": "https://i.postimg.cc/g0xbPQGY/images-removebg-preview.png",
+    "coritiba": "https://i.postimg.cc/qRHbZ5RD/Gemini-Generated-Image-01898248ea932bfd.png",
+    "coritiba fc": "https://i.postimg.cc/qRHbZ5RD/Gemini-Generated-Image-01898248ea932bfd.png",
+    "coritiba foot ball club": "https://i.postimg.cc/qRHbZ5RD/Gemini-Generated-Image-01898248ea932bfd.png",
 }
 
 ESTADOS_VISUAL_SERIE_A = {
@@ -156,8 +162,16 @@ JOGOS_BASE_BRASILEIRAO_2027 = [
         "name": "Novorizontino vs Coritiba",
         "rodada": 1,
         "temporada": 2027,
-        "home_team": {"name": "Novorizontino", "logo": "", "score": None},
-        "away_team": {"name": "Coritiba", "logo": "", "score": None},
+        "home_team": {
+            "name": "Novorizontino",
+            "logo": ESCUDOS_SERIE_A_2027["novorizontino"],
+            "score": None,
+        },
+        "away_team": {
+            "name": "Coritiba",
+            "logo": ESCUDOS_SERIE_A_2027["coritiba"],
+            "score": None,
+        },
         "venue": "A definir",
         "status": "PRE",
         "status_text": "Agendado",
@@ -280,6 +294,10 @@ def _normalizar_texto(txt):
         "mirassol futebol clube": "mirassol",
         "sc corinthians": "corinthians",
         "sport club corinthians paulista": "corinthians",
+        "gremio novorizontino": "novorizontino",
+        "novo horizontino": "novorizontino",
+        "coritiba fc": "coritiba",
+        "coritiba foot ball club": "coritiba",
     }
     return aliases.get(limpo, limpo)
 
