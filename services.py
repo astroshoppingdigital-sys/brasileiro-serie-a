@@ -26,6 +26,12 @@ ESCUDOS_SERIE_A_2027 = {
     "mirassol": "https://i.postimg.cc/fyh36xn6/Mirassol-Futebol-Clube-logo-(3-stars).png",
     "mirassol fc": "https://i.postimg.cc/fyh36xn6/Mirassol-Futebol-Clube-logo-(3-stars).png",
     "mirassol futebol clube": "https://i.postimg.cc/fyh36xn6/Mirassol-Futebol-Clube-logo-(3-stars).png",
+    "vasco": "https://i.postimg.cc/NF1Nc7y6/Gemini-Generated-Image-6066d5f7b5d85e61.png",
+    "vasco da gama": "https://i.postimg.cc/NF1Nc7y6/Gemini-Generated-Image-6066d5f7b5d85e61.png",
+    "cr vasco da gama": "https://i.postimg.cc/NF1Nc7y6/Gemini-Generated-Image-6066d5f7b5d85e61.png",
+    "corinthians": "https://i.postimg.cc/xCLGJj9W/Corinthians-logo-escudo.png",
+    "sc corinthians": "https://i.postimg.cc/xCLGJj9W/Corinthians-logo-escudo.png",
+    "sport club corinthians paulista": "https://i.postimg.cc/xCLGJj9W/Corinthians-logo-escudo.png",
 }
 
 ESTADOS_VISUAL_SERIE_A = {
@@ -91,9 +97,17 @@ JOGOS_BASE_BRASILEIRAO_2027 = [
         "name": "Vasco vs Corinthians",
         "rodada": 1,
         "temporada": 2027,
-        "home_team": {"name": "Vasco da Gama", "logo": "", "score": None},
-        "away_team": {"name": "Corinthians", "logo": "", "score": None},
-        "venue": "A definir",
+        "home_team": {
+            "name": "Vasco da Gama",
+            "logo": ESCUDOS_SERIE_A_2027["vasco da gama"],
+            "score": None,
+        },
+        "away_team": {
+            "name": "Corinthians",
+            "logo": ESCUDOS_SERIE_A_2027["corinthians"],
+            "score": None,
+        },
+        "venue": "São Januário, Rio de Janeiro - RJ",
         "status": "PRE",
         "status_text": "Agendado",
         "clock": None,
@@ -256,6 +270,7 @@ def _normalizar_texto(txt):
         "cap": "athletico-pr",
         "ec vitoria": "vitoria",
         "vasco": "vasco da gama",
+        "cr vasco da gama": "vasco da gama",
         "bragantino": "red bull bragantino",
         "santos fc": "santos",
         "santos futebol clube": "santos",
@@ -263,6 +278,8 @@ def _normalizar_texto(txt):
         "fluminense football club": "fluminense",
         "mirassol fc": "mirassol",
         "mirassol futebol clube": "mirassol",
+        "sc corinthians": "corinthians",
+        "sport club corinthians paulista": "corinthians",
     }
     return aliases.get(limpo, limpo)
 
