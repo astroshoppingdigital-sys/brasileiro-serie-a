@@ -689,6 +689,104 @@ JOGOS_BASE_BRASILEIRAO_2027 = [
         "date": None,
         "timestamp": 0,
     },
+    # 4.ª rodada (parcial confirmada; aguardando desmembramento)
+    {
+        "id": "bra-2027-4r-01",
+        "name": "Mirassol vs São Paulo",
+        "rodada": 4,
+        "temporada": 2027,
+        "home_team": {
+            "name": "Mirassol Futebol Clube",
+            "logo": ESCUDOS_SERIE_A_2027["mirassol"],
+            "score": None,
+        },
+        "away_team": {"name": "São Paulo Futebol Clube", "logo": "", "score": None},
+        "venue": "Estádio Municipal José Maria de Campos Maia, Mirassol - SP",
+        "status": "PRE",
+        "status_text": "Agendado",
+        "clock": None,
+        "goals": [],
+        "last_goal": None,
+        "last_goal_scorer": None,
+        "date": None,
+        "timestamp": 0,
+    },
+    {
+        "id": "bra-2027-4r-02",
+        "name": "Cruzeiro vs Fluminense",
+        "rodada": 4,
+        "temporada": 2027,
+        "home_team": {"name": "Cruzeiro Esporte Clube", "logo": "", "score": None},
+        "away_team": {
+            "name": "Fluminense Football Club",
+            "logo": ESCUDOS_SERIE_A_2027["fluminense"],
+            "score": None,
+        },
+        "venue": "Mineirão, Belo Horizonte - MG",
+        "status": "PRE",
+        "status_text": "Agendado",
+        "clock": None,
+        "goals": [],
+        "last_goal": None,
+        "last_goal_scorer": None,
+        "date": None,
+        "timestamp": 0,
+    },
+    {
+        "id": "bra-2027-4r-03",
+        "name": "Juventude vs Palmeiras",
+        "rodada": 4,
+        "temporada": 2027,
+        "home_team": {"name": "Esporte Clube Juventude", "logo": "", "score": None},
+        "away_team": {"name": "Sociedade Esportiva Palmeiras", "logo": "", "score": None},
+        "venue": "Estádio Alfredo Jaconi, Caxias do Sul - RS",
+        "status": "PRE",
+        "status_text": "Agendado",
+        "clock": None,
+        "goals": [],
+        "last_goal": None,
+        "last_goal_scorer": None,
+        "date": None,
+        "timestamp": 0,
+    },
+    {
+        "id": "bra-2027-4r-04",
+        "name": "Coritiba vs Grêmio",
+        "rodada": 4,
+        "temporada": 2027,
+        "home_team": {
+            "name": "Coritiba Foot Ball Club",
+            "logo": ESCUDOS_SERIE_A_2027["coritiba"],
+            "score": None,
+        },
+        "away_team": {"name": "Grêmio Foot-Ball Porto Alegrense", "logo": "", "score": None},
+        "venue": "Estádio Major Antônio Couto Pereira, Curitiba - PR",
+        "status": "PRE",
+        "status_text": "Agendado",
+        "clock": None,
+        "goals": [],
+        "last_goal": None,
+        "last_goal_scorer": None,
+        "date": None,
+        "timestamp": 0,
+    },
+    {
+        "id": "bra-2027-4r-05",
+        "name": "Bahia vs Atlético-MG",
+        "rodada": 4,
+        "temporada": 2027,
+        "home_team": {"name": "Esporte Clube Bahia", "logo": "", "score": None},
+        "away_team": {"name": "Clube Atlético Mineiro", "logo": "", "score": None},
+        "venue": "Arena Fonte Nova, Salvador - BA",
+        "status": "PRE",
+        "status_text": "Agendado",
+        "clock": None,
+        "goals": [],
+        "last_goal": None,
+        "last_goal_scorer": None,
+        "date": None,
+        "timestamp": 0,
+    },
 ]
 
 
@@ -1109,7 +1207,7 @@ def _buscar_jogos_espn_serie_a():
 
 
 def obter_jogos_serie_a():
-    """Retorna os jogos da Série A 2027 (1.ª, 2.ª e 3.ª rodadas base) mesclados com a ESPN."""
+    """Retorna os jogos da Série A 2027 (1.ª a 4.ª rodadas base) mesclados com a ESPN."""
     try:
         matches_espn, raw_principal = _buscar_jogos_espn_serie_a()
         agora_brt = datetime.now(BRT)
