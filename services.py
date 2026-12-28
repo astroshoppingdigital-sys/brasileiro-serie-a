@@ -14,9 +14,18 @@ RODADA_INICIAL_FOCO = 1
 
 ESCUDOS_SERIE_A_2027 = {
     "athletico-pr": "https://i.postimg.cc/fknsRKTd/athletico-paranaense-logo-png-seeklogo-361913.png",
+    "athletico pr": "https://i.postimg.cc/fknsRKTd/athletico-paranaense-logo-png-seeklogo-361913.png",
     "athletico paranaense": "https://i.postimg.cc/fknsRKTd/athletico-paranaense-logo-png-seeklogo-361913.png",
+    "cap": "https://i.postimg.cc/fknsRKTd/athletico-paranaense-logo-png-seeklogo-361913.png",
     "santos": "https://i.postimg.cc/jdLnwdq2/santos-fc.png",
     "santos fc": "https://i.postimg.cc/jdLnwdq2/santos-fc.png",
+    "santos futebol clube": "https://i.postimg.cc/jdLnwdq2/santos-fc.png",
+    "fluminense": "https://i.postimg.cc/fygGVvzP/Fluminense-FC-escudo.png",
+    "fluminense fc": "https://i.postimg.cc/fygGVvzP/Fluminense-FC-escudo.png",
+    "fluminense football club": "https://i.postimg.cc/fygGVvzP/Fluminense-FC-escudo.png",
+    "mirassol": "https://i.postimg.cc/fyh36xn6/Mirassol-Futebol-Clube-logo-(3-stars).png",
+    "mirassol fc": "https://i.postimg.cc/fyh36xn6/Mirassol-Futebol-Clube-logo-(3-stars).png",
+    "mirassol futebol clube": "https://i.postimg.cc/fyh36xn6/Mirassol-Futebol-Clube-logo-(3-stars).png",
 }
 
 ESTADOS_VISUAL_SERIE_A = {
@@ -57,8 +66,16 @@ JOGOS_BASE_BRASILEIRAO_2027 = [
         "name": "Fluminense vs Mirassol",
         "rodada": 1,
         "temporada": 2027,
-        "home_team": {"name": "Fluminense", "logo": "", "score": None},
-        "away_team": {"name": "Mirassol", "logo": "", "score": None},
+        "home_team": {
+            "name": "Fluminense",
+            "logo": ESCUDOS_SERIE_A_2027["fluminense"],
+            "score": None,
+        },
+        "away_team": {
+            "name": "Mirassol",
+            "logo": ESCUDOS_SERIE_A_2027["mirassol"],
+            "score": None,
+        },
         "venue": "A definir",
         "status": "PRE",
         "status_text": "Agendado",
@@ -236,10 +253,16 @@ def _normalizar_texto(txt):
     aliases = {
         "athletico paranaense": "athletico-pr",
         "athletico pr": "athletico-pr",
+        "cap": "athletico-pr",
         "ec vitoria": "vitoria",
         "vasco": "vasco da gama",
         "bragantino": "red bull bragantino",
         "santos fc": "santos",
+        "santos futebol clube": "santos",
+        "fluminense fc": "fluminense",
+        "fluminense football club": "fluminense",
+        "mirassol fc": "mirassol",
+        "mirassol futebol clube": "mirassol",
     }
     return aliases.get(limpo, limpo)
 
@@ -604,7 +627,6 @@ def obter_jogos_serie_a():
             item = json.loads(json.dumps(base))
             chave = _chave_confronto(item)
 
-            # Se a ESPN já trouxer o confronto ao vivo/encerrado/atualizado, prioriza placar, relógio e gols
             for espn_match in matches_espn:
                 if _chave_confronto(espn_match) == chave:
                     item["status"] = espn_match["status"]
