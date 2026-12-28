@@ -10,7 +10,202 @@ BRT = timezone(timedelta(hours=-3))
 ESPN_BRASILEIRA_URL = "https://site.api.espn.com/apis/site/v2/sports/soccer/bra.1/scoreboard"
 
 MAX_RODADAS = 38
-RODADA_INICIAL_FOCO = 35
+RODADA_INICIAL_FOCO = 1
+
+ESCUDOS_SERIE_A_2027 = {
+    "athletico-pr": "https://i.postimg.cc/fknsRKTd/athletico-paranaense-logo-png-seeklogo-361913.png",
+    "athletico paranaense": "https://i.postimg.cc/fknsRKTd/athletico-paranaense-logo-png-seeklogo-361913.png",
+    "santos": "https://i.postimg.cc/jdLnwdq2/santos-fc.png",
+    "santos fc": "https://i.postimg.cc/jdLnwdq2/santos-fc.png",
+}
+
+ESTADOS_VISUAL_SERIE_A = {
+    "PRE": {"cor_nome": "neutro", "cor_hex": "#64748B", "label": "Agendado"},
+    "LIVE": {"cor_nome": "verde", "cor_hex": "#16A34A", "label": "Em andamento"},
+    "INTERVALO": {"cor_nome": "amarelo", "cor_hex": "#EAB308", "label": "Intervalo em descanso"},
+    "ENCERRADO": {"cor_nome": "gelo", "cor_hex": "#E2E8F0", "label": "Partida finalizada"},
+}
+
+JOGOS_BASE_BRASILEIRAO_2027 = [
+    {
+        "id": "bra-2027-1r-01",
+        "name": "Athletico-PR vs Santos",
+        "rodada": 1,
+        "temporada": 2027,
+        "home_team": {
+            "name": "Athletico-PR",
+            "logo": ESCUDOS_SERIE_A_2027["athletico-pr"],
+            "score": None,
+        },
+        "away_team": {
+            "name": "Santos",
+            "logo": ESCUDOS_SERIE_A_2027["santos"],
+            "score": None,
+        },
+        "venue": "Arena da Baixada, Curitiba - PR",
+        "status": "PRE",
+        "status_text": "Agendado",
+        "clock": None,
+        "goals": [],
+        "last_goal": None,
+        "last_goal_scorer": None,
+        "date": "2027-01-27T15:00:00-03:00",
+        "timestamp": int(datetime(2027, 1, 27, 15, 0, tzinfo=BRT).timestamp()),
+    },
+    {
+        "id": "bra-2027-1r-02",
+        "name": "Fluminense vs Mirassol",
+        "rodada": 1,
+        "temporada": 2027,
+        "home_team": {"name": "Fluminense", "logo": "", "score": None},
+        "away_team": {"name": "Mirassol", "logo": "", "score": None},
+        "venue": "A definir",
+        "status": "PRE",
+        "status_text": "Agendado",
+        "clock": None,
+        "goals": [],
+        "last_goal": None,
+        "last_goal_scorer": None,
+        "date": None,
+        "timestamp": 0,
+    },
+    {
+        "id": "bra-2027-1r-03",
+        "name": "Vasco vs Corinthians",
+        "rodada": 1,
+        "temporada": 2027,
+        "home_team": {"name": "Vasco da Gama", "logo": "", "score": None},
+        "away_team": {"name": "Corinthians", "logo": "", "score": None},
+        "venue": "A definir",
+        "status": "PRE",
+        "status_text": "Agendado",
+        "clock": None,
+        "goals": [],
+        "last_goal": None,
+        "last_goal_scorer": None,
+        "date": None,
+        "timestamp": 0,
+    },
+    {
+        "id": "bra-2027-1r-04",
+        "name": "Palmeiras vs Fortaleza",
+        "rodada": 1,
+        "temporada": 2027,
+        "home_team": {"name": "Palmeiras", "logo": "", "score": None},
+        "away_team": {"name": "Fortaleza", "logo": "", "score": None},
+        "venue": "A definir",
+        "status": "PRE",
+        "status_text": "Agendado",
+        "clock": None,
+        "goals": [],
+        "last_goal": None,
+        "last_goal_scorer": None,
+        "date": None,
+        "timestamp": 0,
+    },
+    {
+        "id": "bra-2027-1r-05",
+        "name": "São Paulo vs Bahia",
+        "rodada": 1,
+        "temporada": 2027,
+        "home_team": {"name": "São Paulo", "logo": "", "score": None},
+        "away_team": {"name": "Bahia", "logo": "", "score": None},
+        "venue": "A definir",
+        "status": "PRE",
+        "status_text": "Agendado",
+        "clock": None,
+        "goals": [],
+        "last_goal": None,
+        "last_goal_scorer": None,
+        "date": None,
+        "timestamp": 0,
+    },
+    {
+        "id": "bra-2027-1r-06",
+        "name": "Novorizontino vs Coritiba",
+        "rodada": 1,
+        "temporada": 2027,
+        "home_team": {"name": "Novorizontino", "logo": "", "score": None},
+        "away_team": {"name": "Coritiba", "logo": "", "score": None},
+        "venue": "A definir",
+        "status": "PRE",
+        "status_text": "Agendado",
+        "clock": None,
+        "goals": [],
+        "last_goal": None,
+        "last_goal_scorer": None,
+        "date": None,
+        "timestamp": 0,
+    },
+    {
+        "id": "bra-2027-1r-07",
+        "name": "Atlético-MG vs Juventude",
+        "rodada": 1,
+        "temporada": 2027,
+        "home_team": {"name": "Atlético-MG", "logo": "", "score": None},
+        "away_team": {"name": "Juventude", "logo": "", "score": None},
+        "venue": "A definir",
+        "status": "PRE",
+        "status_text": "Agendado",
+        "clock": None,
+        "goals": [],
+        "last_goal": None,
+        "last_goal_scorer": None,
+        "date": None,
+        "timestamp": 0,
+    },
+    {
+        "id": "bra-2027-1r-08",
+        "name": "Grêmio vs Red Bull Bragantino",
+        "rodada": 1,
+        "temporada": 2027,
+        "home_team": {"name": "Grêmio", "logo": "", "score": None},
+        "away_team": {"name": "Red Bull Bragantino", "logo": "", "score": None},
+        "venue": "A definir",
+        "status": "PRE",
+        "status_text": "Agendado",
+        "clock": None,
+        "goals": [],
+        "last_goal": None,
+        "last_goal_scorer": None,
+        "date": None,
+        "timestamp": 0,
+    },
+    {
+        "id": "bra-2027-1r-09",
+        "name": "Vitória vs Cruzeiro",
+        "rodada": 1,
+        "temporada": 2027,
+        "home_team": {"name": "Vitória", "logo": "", "score": None},
+        "away_team": {"name": "Cruzeiro", "logo": "", "score": None},
+        "venue": "A definir",
+        "status": "PRE",
+        "status_text": "Agendado",
+        "clock": None,
+        "goals": [],
+        "last_goal": None,
+        "last_goal_scorer": None,
+        "date": None,
+        "timestamp": 0,
+    },
+    {
+        "id": "bra-2027-1r-10",
+        "name": "Vila Nova vs Flamengo",
+        "rodada": 1,
+        "temporada": 2027,
+        "home_team": {"name": "Vila Nova", "logo": "", "score": None},
+        "away_team": {"name": "Flamengo", "logo": "", "score": None},
+        "venue": "A definir",
+        "status": "PRE",
+        "status_text": "Agendado",
+        "clock": None,
+        "goals": [],
+        "last_goal": None,
+        "last_goal_scorer": None,
+        "date": None,
+        "timestamp": 0,
+    },
+]
 
 
 def fetch_espn_data(url):
@@ -40,11 +235,29 @@ def _normalizar_texto(txt):
     limpo = "".join(c for c in nfkd if not unicodedata.combining(c))
     aliases = {
         "athletico paranaense": "athletico-pr",
+        "athletico pr": "athletico-pr",
         "ec vitoria": "vitoria",
         "vasco": "vasco da gama",
         "bragantino": "red bull bragantino",
+        "santos fc": "santos",
     }
     return aliases.get(limpo, limpo)
+
+
+def _resolver_escudo_serie_a(nome, fallback=""):
+    chave = _normalizar_texto(nome)
+    if chave in ESCUDOS_SERIE_A_2027:
+        return ESCUDOS_SERIE_A_2027[chave]
+    return fallback or ""
+
+
+def _parse_iso_brt(date_str):
+    if not date_str:
+        return None
+    try:
+        return datetime.fromisoformat(str(date_str).replace("Z", "+00:00")).astimezone(BRT)
+    except Exception:
+        return None
 
 
 def _chave_confronto(match):
@@ -53,79 +266,63 @@ def _chave_confronto(match):
     away = _normalizar_texto((match.get("away_team") or {}).get("name"))
     times_ord = tuple(sorted([home, away]))
 
-    date_str = match.get("date") or ""
-    dia_brt = ""
-    if date_str:
-        try:
-            dt_brt = datetime.fromisoformat(date_str.replace("Z", "+00:00")).astimezone(BRT)
-            dia_brt = dt_brt.strftime("%Y-%m-%d")
-        except Exception:
-            dia_brt = date_str[:10]
-
+    dt_brt = _parse_iso_brt(match.get("date"))
+    dia_brt = dt_brt.strftime("%Y-%m-%d") if dt_brt else str(match.get("date") or "")[:10]
     return (times_ord, dia_brt)
 
 
 def _inferir_rodada_por_data(date_str, rodada_espn=None):
-    """Define a rodada real (35 a 38) com base na data do jogo em BRT."""
-    if date_str:
+    """Mantém a rodada informada quando disponível e respeita o intervalo 1..38."""
+    if rodada_espn:
         try:
-            dt_brt = datetime.fromisoformat(date_str.replace("Z", "+00:00")).astimezone(BRT)
-            data_jogo = dt_brt.date()
-
-            if data_jogo <= datetime(2026, 11, 20).date():
-                return 35
-            elif data_jogo <= datetime(2026, 11, 24).date():
-                return 36
-            elif data_jogo <= datetime(2026, 11, 30).date():
-                return 37
-            else:
-                return 38
-        except Exception:
+            return max(1, min(MAX_RODADAS, int(rodada_espn)))
+        except (TypeError, ValueError):
             pass
 
-    if rodada_espn:
-        return max(RODADA_INICIAL_FOCO, min(MAX_RODADAS, int(rodada_espn)))
+    dt_brt = _parse_iso_brt(date_str)
+    if dt_brt and dt_brt.year == 2026:
+        data_jogo = dt_brt.date()
+        if data_jogo <= datetime(2026, 11, 20).date():
+            return 35
+        if data_jogo <= datetime(2026, 11, 24).date():
+            return 36
+        if data_jogo <= datetime(2026, 11, 30).date():
+            return 37
+        return 38
     return RODADA_INICIAL_FOCO
 
 
 def _timestamp_jogo(date_str):
     """Retorna timestamp inteiro para ordenação cronológica estável."""
-    if not date_str:
-        return 0
-    try:
-        return int(datetime.fromisoformat(date_str.replace("Z", "+00:00")).timestamp())
-    except Exception:
-        return 0
+    dt_brt = _parse_iso_brt(date_str)
+    return int(dt_brt.timestamp()) if dt_brt else 0
 
 
 def formatar_status_tempo(date_str, state, status_detail):
     """Formata datas de jogos agendados (PRE) em BRT."""
     if state != "pre" or not date_str:
-        return status_detail
+        return status_detail or "Agendado"
 
-    try:
-        dt_jogo_utc = datetime.fromisoformat(date_str.replace("Z", "+00:00"))
-        dt_jogo_brt = dt_jogo_utc.astimezone(BRT)
-        agora_brt = datetime.now(BRT)
+    dt_jogo_brt = _parse_iso_brt(date_str)
+    if not dt_jogo_brt:
+        return status_detail or "Agendado"
 
-        delta_dias = (dt_jogo_brt.date() - agora_brt.date()).days
-        hora_minuto = dt_jogo_brt.strftime("%H:%M")
+    agora_brt = datetime.now(BRT)
+    delta_dias = (dt_jogo_brt.date() - agora_brt.date()).days
+    hora_minuto = dt_jogo_brt.strftime("%H:%M")
 
-        if delta_dias == 0:
-            return f"Hoje às {hora_minuto}"
-        elif delta_dias == 1:
-            return f"Amanhã às {hora_minuto}"
-        else:
-            return dt_jogo_brt.strftime("%d/%m às %H:%M")
-    except Exception:
-        return status_detail
+    if delta_dias == 0:
+        return f"Hoje às {hora_minuto}"
+    if delta_dias == 1:
+        return f"Amanhã às {hora_minuto}"
+    return dt_jogo_brt.strftime("%d/%m às %H:%M")
 
 
 def _verificar_intervalo_espn(status_info):
     """Consulta estritamente os campos da ESPN para confirmar intervalo."""
     status_type = status_info.get("type", {})
     state = (status_type.get("state") or "").lower()
-    if state != "in":
+    if state not in ("in", "halftime"):
         return False
 
     type_name = (status_type.get("name") or "").upper()
@@ -136,7 +333,7 @@ def _verificar_intervalo_espn(status_info):
     if type_name == "STATUS_HALFTIME":
         return True
 
-    termos_exatos = {"halftime", "half time", "intervalo", "ht"}
+    termos_exatos = {"halftime", "half time", "intervalo", "ht", "intervalo em descanso"}
     return (
         description in termos_exatos
         or detail in termos_exatos
@@ -144,40 +341,106 @@ def _verificar_intervalo_espn(status_info):
     )
 
 
-def _eh_jogo_coritiba_santos(match):
-    """Identifica o confronto Coritiba x Santos."""
-    home = _normalizar_texto((match.get("home_team") or {}).get("name"))
-    away = _normalizar_texto((match.get("away_team") or {}).get("name"))
-    times = {home, away}
-    return "coritiba" in times and "santos" in times
+def _extrair_gols_espn(competition, competitors):
+    """Extrai lista de gols com autor, minuto e time a partir do JSON da ESPN."""
+    mapa_times = {}
+    for comp in competitors:
+        team_id = str((comp.get("team") or {}).get("id") or "")
+        team_name = (comp.get("team") or {}).get("displayName") or (comp.get("team") or {}).get("name") or ""
+        if team_id:
+            mapa_times[team_id] = team_name
 
+    gols = []
+    for comp in competitors:
+        team_name = (comp.get("team") or {}).get("displayName") or (comp.get("team") or {}).get("name") or ""
+        for scorer in comp.get("goalScorers") or []:
+            athlete = ((scorer.get("athlete") or {}).get("displayName") or "").strip()
+            clock = ((scorer.get("clock") or {}).get("displayValue") or "").strip()
+            if athlete:
+                gols.append({
+                    "jogador": athlete,
+                    "autor": athlete,
+                    "minuto": clock or None,
+                    "time": team_name,
+                })
 
-def _corrigir_placar_coritiba_santos(matches):
-    """Garante o resultado oficial: Santos 1 x 0 Coritiba."""
-    for m in matches:
-        if not _eh_jogo_coritiba_santos(m):
+    if gols:
+        return gols
+
+    for detail in competition.get("details") or []:
+        if not detail.get("scoringPlay"):
             continue
+        texto = (detail.get("text") or "").strip()
+        clock = ((detail.get("clock") or {}).get("displayValue") or "").strip()
+        team_id = str(((detail.get("team") or {}).get("id")) or "")
+        team_name = mapa_times.get(team_id, "")
+        athletes = detail.get("athletesInvolved") or []
+        autor = ((athletes[0] or {}).get("displayName") or texto).strip()
+        if autor:
+            gols.append({
+                "jogador": autor,
+                "autor": autor,
+                "minuto": clock or None,
+                "time": team_name,
+            })
 
-        home = dict(m.get("home_team") or {})
-        away = dict(m.get("away_team") or {})
+    return gols
 
-        home_nome = _normalizar_texto(home.get("name"))
-        away_nome = _normalizar_texto(away.get("name"))
 
-        if "santos" in home_nome:
-            home["score"] = "1"
-            away["score"] = "0"
-        elif "coritiba" in home_nome:
-            home["score"] = "0"
-            away["score"] = "1"
-        elif "santos" in away_nome:
-            away["score"] = "1"
-            home["score"] = "0"
+def _aplicar_janela_e_estado_geral(match, agora_brt=None):
+    """
+    Regra geral para todos os jogos:
+    - 10 min antes do início -> entra na aba ao vivo (LIVE)
+    - Intervalo -> aba ao vivo (INTERVALO), amarelo, 'Intervalo em descanso'
+    - Acréscimos / tempo real -> permanece em LIVE até encerramento real (completed / FT)
+    - Encerrado -> aba encerrado (ENCERRADO), gelo, 'Partida finalizada'
+    """
+    agora = agora_brt or datetime.now(BRT)
+    dt_jogo = _parse_iso_brt(match.get("date"))
+    status_atual = str(match.get("status") or "PRE").upper()
+    completed = bool(match.get("completed", False))
 
-        m["home_team"] = home
-        m["away_team"] = away
-        m["status"] = "ENCERRADO"
-        m["status_text"] = "Encerrado"
+    if completed or status_atual == "ENCERRADO":
+        estado = "ENCERRADO"
+        texto = "Partida finalizada"
+    elif status_atual == "INTERVALO":
+        estado = "INTERVALO"
+        texto = "Intervalo em descanso"
+    elif status_atual == "LIVE":
+        estado = "LIVE"
+        texto = match.get("clock") or match.get("status_text") or "Em andamento"
+    else:
+        entrou_janela_10m = bool(dt_jogo and agora >= (dt_jogo - timedelta(minutes=10)))
+        if entrou_janela_10m:
+            estado = "LIVE"
+            if dt_jogo and agora < dt_jogo:
+                segundos = max(0, int((dt_jogo - agora).total_seconds()))
+                minutos = (segundos + 59) // 60
+                texto = f"Começa em {minutos} min"
+            else:
+                texto = match.get("clock") or "Em andamento"
+        else:
+            estado = "PRE"
+            texto = formatar_status_tempo(match.get("date"), "pre", match.get("status_text"))
+
+    visual = ESTADOS_VISUAL_SERIE_A[estado]
+    match["status"] = estado
+    match["aba"] = "encerrado" if estado == "ENCERRADO" else ("ao_vivo" if estado in ("LIVE", "INTERVALO") else "agendado")
+    match["status_text"] = texto
+    match["cor_status"] = visual["cor_nome"]
+    match["cor_hex"] = visual["cor_hex"]
+
+    gols = list(match.get("goals") or [])
+    match["goals"] = gols
+    match["last_goal"] = gols[-1] if gols else None
+    match["last_goal_scorer"] = gols[-1]["jogador"] if gols else None
+
+    for lado in ("home_team", "away_team"):
+        time_obj = dict(match.get(lado) or {})
+        time_obj["logo"] = _resolver_escudo_serie_a(time_obj.get("name"), time_obj.get("logo", ""))
+        match[lado] = time_obj
+
+    return match
 
 
 def _extrair_rodada_espn(data, event=None):
@@ -205,40 +468,30 @@ def _extrair_rodada_espn(data, event=None):
 
 
 def calcular_rodada_atual_serie_a(matches, data_espn=None):
-    """
-    Calcula automaticamente a rodada atual da Série A (35 a 38):
-    - Mantém na rodada atual enquanto houver jogo não encerrado nela.
-    - Avança automaticamente para 36, 37 e 38 assim que os jogos da rodada encerrarem.
-    """
+    """Calcula automaticamente a rodada atual da Série A mantendo jogos pendentes."""
     rodada_fonte = _extrair_rodada_espn(data_espn) or RODADA_INICIAL_FOCO
     jogos_validos = [m for m in matches if m.get("rodada")]
 
     if not jogos_validos:
-        return max(RODADA_INICIAL_FOCO, min(MAX_RODADAS, rodada_fonte))
+        return max(1, min(MAX_RODADAS, rodada_fonte))
 
     rodadas_presentes = sorted({int(m["rodada"]) for m in jogos_validos})
-
     for r in rodadas_presentes:
-        if r < RODADA_INICIAL_FOCO:
-            continue
         jogos_da_rodada = [m for m in jogos_validos if int(m["rodada"]) == r]
-        tem_jogo_pendente = any(
-            m.get("status") in ("LIVE", "INTERVALO", "PRE") for m in jogos_da_rodada
-        )
-        if tem_jogo_pendente:
-            return max(RODADA_INICIAL_FOCO, min(MAX_RODADAS, r))
+        if any(m.get("status") in ("LIVE", "INTERVALO", "PRE") for m in jogos_da_rodada):
+            return max(1, min(MAX_RODADAS, r))
 
-    proxima_rodada = max(RODADA_INICIAL_FOCO, rodada_fonte, max(rodadas_presentes)) + 1
-    return max(RODADA_INICIAL_FOCO, min(MAX_RODADAS, proxima_rodada))
+    return max(1, min(MAX_RODADAS, max(rodadas_presentes)))
 
 
 def parse_espn_matches(data, rodada_padrao=None):
-    """Processa o JSON da ESPN da Série A refletindo Intervalo, Ao Vivo, Agendado, Encerrado e Rodada."""
+    """Processa o JSON da ESPN da Série A com janela de 10m, acréscimos, gols e estados visuais."""
     matches = []
     if not data or not isinstance(data, dict) or "events" not in data:
         return matches
 
     rodada_geral = _extrair_rodada_espn(data) or rodada_padrao
+    agora_brt = datetime.now(BRT)
 
     for event in data.get("events", []):
         try:
@@ -253,26 +506,25 @@ def parse_espn_matches(data, rodada_padrao=None):
             state = (status_type.get("state") or "pre").lower()
             completed = bool(status_type.get("completed", False))
             no_intervalo = _verificar_intervalo_espn(status_info)
+            clock_raw = (
+                status_info.get("displayClock")
+                or status_type.get("shortDetail")
+                or status_type.get("detail")
+                or ""
+            )
 
-            if no_intervalo:
+            if completed or state == "post":
+                status_code = "ENCERRADO"
+                status_detail = "Partida finalizada"
+            elif no_intervalo:
                 status_code = "INTERVALO"
-                status_detail = "Em Descanso"
+                status_detail = "Intervalo em descanso"
             elif state == "in":
                 status_code = "LIVE"
-                raw_detail = (
-                    status_type.get("shortDetail")
-                    or status_type.get("detail")
-                    or status_type.get("description")
-                    or "Em andamento"
-                )
-                status_detail = raw_detail
-            elif state == "post" or completed:
-                status_code = "ENCERRADO"
-                status_detail = "Encerrado"
+                status_detail = clock_raw or "Em andamento"
             else:
                 status_code = "PRE"
-                raw_detail = status_type.get("detail") or status_type.get("description", "")
-                status_detail = formatar_status_tempo(date_str, state, raw_detail)
+                status_detail = status_type.get("detail") or status_type.get("description", "")
 
             competitions = event.get("competitions", [])
             if not competitions:
@@ -280,43 +532,49 @@ def parse_espn_matches(data, rodada_padrao=None):
 
             competition = competitions[0]
             competitors = competition.get("competitors", [])
+            venue = ((competition.get("venue") or {}).get("fullName")) or "Estádio a definir"
 
             home_team = None
             away_team = None
 
             for comp in competitors:
                 team_data = comp.get("team", {})
+                team_name = team_data.get("displayName") or team_data.get("name", "Time")
                 team_info = {
-                    "name": team_data.get("displayName") or team_data.get("name", "Time"),
-                    "logo": team_data.get("logo", ""),
-                    "score": str(comp.get("score", "0")),
+                    "name": team_name,
+                    "logo": _resolver_escudo_serie_a(team_name, team_data.get("logo", "")),
+                    "score": None if status_code == "PRE" else str(comp.get("score", "0")),
                 }
                 if comp.get("homeAway") == "home":
                     home_team = team_info
                 else:
                     away_team = team_info
 
-            matches.append(
-                {
-                    "id": match_id,
-                    "name": name,
-                    "date": date_str,
-                    "timestamp": _timestamp_jogo(date_str),
-                    "rodada": rodada_evento,
-                    "status": status_code,
-                    "status_text": status_detail,
-                    "home_team": home_team,
-                    "away_team": away_team,
-                }
-            )
+            goals = _extrair_gols_espn(competition, competitors)
+            partida = {
+                "id": match_id,
+                "name": name,
+                "date": date_str,
+                "timestamp": _timestamp_jogo(date_str),
+                "rodada": rodada_evento,
+                "venue": venue,
+                "completed": completed or state == "post",
+                "status": status_code,
+                "status_text": status_detail,
+                "clock": clock_raw or None,
+                "goals": goals,
+                "home_team": home_team,
+                "away_team": away_team,
+            }
+            matches.append(_aplicar_janela_e_estado_geral(partida, agora_brt=agora_brt))
         except Exception:
             continue
 
     return matches
 
 
-def _buscar_jogos_espn_rodadas_35_a_38():
-    """Busca jogos da ESPN cobrindo o recorte atual e as datas das rodadas 35 a 38 sem duplicar."""
+def _buscar_jogos_espn_serie_a():
+    """Busca jogos atuais da Série A na ESPN sem duplicar."""
     acumulado = []
     ids_vistos = set()
     confrontos_vistos = set()
@@ -329,209 +587,74 @@ def _buscar_jogos_espn_rodadas_35_a_38():
             ids_vistos.add(m["id"])
             confrontos_vistos.add(chave)
 
-    datas_consulta = [
-        "20261118",
-        "20261119",
-        "20261121",
-        "20261122",
-        "20261123",
-        "20261126",
-        "20261129",
-        "20261202",
-        "20261203",
-    ]
-
-    for dt_str in datas_consulta:
-        raw_dia = fetch_espn_data(f"{ESPN_BRASILEIRA_URL}?dates={dt_str}")
-        for m in parse_espn_matches(raw_dia):
-            chave = _chave_confronto(m)
-            if m["id"] and m["id"] not in ids_vistos and chave not in confrontos_vistos:
-                acumulado.append(m)
-                ids_vistos.add(m["id"])
-                confrontos_vistos.add(chave)
-
     return acumulado, raw_principal
 
 
 def obter_jogos_serie_a():
-    """Retorna os jogos da Série A da rodada 35 até a 38 sem duplicatas e com rodadas corretas."""
+    """Retorna os jogos da Série A 2027 (1.ª rodada base) mesclados com atualizações da ESPN."""
     try:
-        matches, raw_principal = _buscar_jogos_espn_rodadas_35_a_38()
+        matches_espn, raw_principal = _buscar_jogos_espn_serie_a()
+        agora_brt = datetime.now(BRT)
 
-        manual_matches = [
-            {
-                "id": "chap_fla_2026",
-                "name": "Chapecoense vs Flamengo",
-                "rodada": 38,
-                "home_team": {
-                    "name": "Chapecoense",
-                    "logo": "https://i.postimg.cc/y8KNRJZh/13635096-m-removebg-preview.png",
-                    "score": "0",
-                },
-                "away_team": {
-                    "name": "Flamengo",
-                    "logo": "https://i.postimg.cc/c4mpD6zM/bola-removebg-preview.png",
-                    "score": "0",
-                },
-                "status": "PRE",
-                "status_text": "21:30",
-                "date": "2026-12-02T21:30:00-03:00",
-                "timestamp": int(datetime(2026, 12, 2, 21, 30, tzinfo=BRT).timestamp()),
-            },
-            {
-                "id": "cor_san_2026",
-                "name": "Coritiba vs Santos",
-                "rodada": 35,
-                "home_team": {
-                    "name": "Coritiba",
-                    "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/3456.png",
-                    "score": "0",
-                },
-                "away_team": {
-                    "name": "Santos",
-                    "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/2674.png",
-                    "score": "1",
-                },
-                "status": "ENCERRADO",
-                "status_text": "Encerrado",
-                "date": "2026-11-18T19:30:00-03:00",
-                "timestamp": int(datetime(2026, 11, 18, 19, 30, tzinfo=BRT).timestamp()),
-            },
-            {
-                "id": "vas_int_2026",
-                "name": "Vasco da Gama vs Internacional",
-                "rodada": 35,
-                "home_team": {
-                    "name": "Vasco da Gama",
-                    "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/3454.png",
-                    "score": "0",
-                },
-                "away_team": {
-                    "name": "Internacional",
-                    "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/1936.png",
-                    "score": "0",
-                },
-                "status": "PRE",
-                "status_text": "19:30",
-                "date": "2026-11-19T19:30:00-03:00",
-                "timestamp": int(datetime(2026, 11, 19, 19, 30, tzinfo=BRT).timestamp()),
-            },
-            {
-                "id": "flu_mir_2026",
-                "name": "Fluminense vs Mirassol",
-                "rodada": 36,
-                "home_team": {
-                    "name": "Fluminense",
-                    "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/3445.png",
-                    "score": "0",
-                },
-                "away_team": {
-                    "name": "Mirassol",
-                    "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/9169.png",
-                    "score": "0",
-                },
-                "status": "PRE",
-                "status_text": "18:30",
-                "date": "2026-11-22T18:30:00-03:00",
-                "timestamp": int(datetime(2026, 11, 22, 18, 30, tzinfo=BRT).timestamp()),
-            },
-            {
-                "id": "san_gre_2026",
-                "name": "Santos vs Grêmio",
-                "rodada": 36,
-                "home_team": {
-                    "name": "Santos",
-                    "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/2674.png",
-                    "score": "0",
-                },
-                "away_team": {
-                    "name": "Grêmio",
-                    "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/6273.png",
-                    "score": "0",
-                },
-                "status": "PRE",
-                "status_text": "21:00",
-                "date": "2026-11-23T21:00:00-03:00",
-                "timestamp": int(datetime(2026, 11, 23, 21, 0, tzinfo=BRT).timestamp()),
-            },
-            {
-                "id": "vit_san_2026",
-                "name": "EC Vitória vs Santos",
-                "rodada": 37,
-                "home_team": {
-                    "name": "EC Vitória",
-                    "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/3457.png",
-                    "score": "0",
-                },
-                "away_team": {
-                    "name": "Santos",
-                    "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/2674.png",
-                    "score": "0",
-                },
-                "status": "PRE",
-                "status_text": "16:00",
-                "date": "2026-11-29T16:00:00-03:00",
-                "timestamp": int(datetime(2026, 11, 29, 16, 0, tzinfo=BRT).timestamp()),
-            },
-            {
-                "id": "san_bot_2026",
-                "name": "Santos vs Botafogo",
-                "rodada": 38,
-                "home_team": {
-                    "name": "Santos",
-                    "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/2674.png",
-                    "score": "0",
-                },
-                "away_team": {
-                    "name": "Botafogo",
-                    "logo": "https://a.espncdn.com/i/teamlogos/soccer/500/6086.png",
-                    "score": "0",
-                },
-                "status": "PRE",
-                "status_text": "21:30",
-                "date": "2026-12-02T21:30:00-03:00",
-                "timestamp": int(datetime(2026, 12, 2, 21, 30, tzinfo=BRT).timestamp()),
-            },
-        ]
+        matches = []
+        ids_vistos = set()
+        confrontos_vistos = set()
 
-        existing_ids = {m["id"] for m in matches}
-        existing_confrontos = {_chave_confronto(m) for m in matches}
+        for base in JOGOS_BASE_BRASILEIRAO_2027:
+            item = json.loads(json.dumps(base))
+            chave = _chave_confronto(item)
 
-        for mm in manual_matches:
-            if mm.get("status", "").lower() == "pre":
-                mm["status_text"] = formatar_status_tempo(
-                    mm.get("date"), "pre", mm.get("status_text")
-                )
+            # Se a ESPN já trouxer o confronto ao vivo/encerrado/atualizado, prioriza placar, relógio e gols
+            for espn_match in matches_espn:
+                if _chave_confronto(espn_match) == chave:
+                    item["status"] = espn_match["status"]
+                    item["completed"] = espn_match.get("completed", False)
+                    item["clock"] = espn_match.get("clock")
+                    item["status_text"] = espn_match.get("status_text")
+                    item["goals"] = espn_match.get("goals") or []
+                    if espn_match.get("date"):
+                        item["date"] = espn_match["date"]
+                        item["timestamp"] = _timestamp_jogo(espn_match["date"])
+                    if espn_match.get("venue") and espn_match["venue"] != "Estádio a definir":
+                        item["venue"] = espn_match["venue"]
+                    if espn_match.get("home_team") and espn_match["home_team"].get("score") is not None:
+                        item["home_team"]["score"] = espn_match["home_team"]["score"]
+                    if espn_match.get("away_team") and espn_match["away_team"].get("score") is not None:
+                        item["away_team"]["score"] = espn_match["away_team"]["score"]
+                    break
 
-            chave_mm = _chave_confronto(mm)
-            if mm["id"] not in existing_ids and chave_mm not in existing_confrontos:
-                matches.append(mm)
-                existing_ids.add(mm["id"])
-                existing_confrontos.add(chave_mm)
+            item = _aplicar_janela_e_estado_geral(item, agora_brt=agora_brt)
+            matches.append(item)
+            ids_vistos.add(item["id"])
+            confrontos_vistos.add(chave)
 
-        matches_filtrados = [
-            m for m in matches
-            if not m.get("rodada") or (RODADA_INICIAL_FOCO <= int(m["rodada"]) <= MAX_RODADAS)
-        ]
+        for m in matches_espn:
+            chave = _chave_confronto(m)
+            if m["id"] not in ids_vistos and chave not in confrontos_vistos:
+                matches.append(_aplicar_janela_e_estado_geral(m, agora_brt=agora_brt))
+                ids_vistos.add(m["id"])
+                confrontos_vistos.add(chave)
 
-        _corrigir_placar_coritiba_santos(matches_filtrados)
-
-        rodada_atual = calcular_rodada_atual_serie_a(matches_filtrados, raw_principal)
-        for m in matches_filtrados:
-            m["rodada"] = _inferir_rodada_por_data(m.get("date"), m.get("rodada") or rodada_atual)
+        rodada_atual = calcular_rodada_atual_serie_a(matches, raw_principal)
+        for m in matches:
             m["rodada_atual"] = rodada_atual
-            if not m.get("timestamp"):
-                m["timestamp"] = _timestamp_jogo(m.get("date"))
 
-        matches_filtrados.sort(key=lambda item: (int(item.get("rodada") or 35), int(item.get("timestamp") or 0)))
-        return matches_filtrados
+        matches.sort(
+            key=lambda item: (
+                int(item.get("rodada") or 1),
+                0 if item.get("timestamp") else 1,
+                int(item.get("timestamp") or 0),
+                item.get("id") or "",
+            )
+        )
+        return matches
     except Exception as e:
         print(f"Erro em obter_jogos_serie_a: {e}")
         return []
 
 
 def obter_rodada_atual_serie_a():
-    """Retorna o número inteiro da rodada atual da Série A (de 35 até 38)."""
+    """Retorna o número inteiro da rodada atual da Série A."""
     matches = obter_jogos_serie_a()
     if matches and matches[0].get("rodada_atual"):
         return matches[0]["rodada_atual"]
