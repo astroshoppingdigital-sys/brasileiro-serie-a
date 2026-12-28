@@ -11,6 +11,8 @@ ESPN_BRASILEIRA_URL = "https://site.api.espn.com/apis/site/v2/sports/soccer/bra.
 
 MAX_RODADAS = 38
 RODADA_INICIAL_FOCO = 1
+TEMPORADA_ALVO = 2027
+APENAS_AGENDADOS_SEM_JOGOS_ATIVOS = True
 
 ESCUDOS_SERIE_A_2027 = {
     "athletico-pr": "https://i.postimg.cc/fknsRKTd/athletico-paranaense-logo-png-seeklogo-361913.png",
@@ -466,17 +468,30 @@ def _extrair_gols_espn(competition, competitors):
 def _aplicar_janela_e_estado_geral(match, agora_brt=None):
     """
     Regra geral para todos os jogos:
-    - 10 min antes do início -> entra na aba ao vivo (LIVE)
-    - Intervalo -> aba ao vivo (INTERVALO), amarelo, 'Intervalo em descanso'
-    - Acréscimos / tempo real -> permanece em LIVE até encerramento real (completed / FT)
-    - Encerrado -> aba encerrado (ENCERRADO), gelo, 'Partida finalizada'
+    - Quando APENAS_AGENDADOS_SEM_JOGOS_ATIVOS é True: mantém tudo em PRE / 'agendado'
+      com abas 'ao_vivo' e 'encerrado' vazias.
+    - Quando False: 10 min antes -> LIVE; intervalo -> INTERVALO; encerrado -> ENCERRADO.
     """
     agora = agora_brt or datetime.now(BRT)
     dt_jogo = _parse_iso_brt(match.get("date"))
     status_atual = str(match.get("status") or "PRE").upper()
     completed = bool(match.get("completed", False))
 
-    if completed or status_atual == "ENCERRADO":
+    if APENAS_AGENDADOS_SEM_JOGOS_ATIVOS:
+        estado = "PRE"
+        texto = formatar_status_tempo(match.get("date"), "pre", match.get("status_text"))
+        match["completed"] = False
+        match["clock"] = None
+        match["goals"] = []
+        match["home_team"] = {
+            **dict(match.get("home_team") or {}),
+            "score": None,
+        }
+        match["away_team"] = {
+            **dict(match.get("away_team") or {}),
+            "score": None,
+        }
+    elif completed or status_atual == "ENCERRADO":
         estado = "ENCERRADO"
         texto = "Partida finalizada"
     elif status_atual == "INTERVALO":
@@ -574,6 +589,10 @@ def parse_espn_matches(data, rodada_padrao=None):
             match_id = str(event.get("id", ""))
             name = event.get("name", "")
             date_str = event.get("date", "")
+            dt_brt = _parse_iso_brt(date_str)
+            if APENAS_AGENDADOS_SEM_JOGOS_ATIVOS and dt_brt and dt_brt.year < TEMPORADA_ALVO:
+                continue
+
             rodada_espn = _extrair_rodada_espn(data, event) or rodada_geral
             rodada_evento = _inferir_rodada_por_data(date_str, rodada_espn)
 
@@ -680,35 +699,37 @@ def obter_jogos_serie_a():
             item = json.loads(json.dumps(base))
             chave = _chave_confronto(item)
 
-            for espn_match in matches_espn:
-                if _chave_confronto(espn_match) == chave:
-                    item["status"] = espn_match["status"]
-                    item["completed"] = espn_match.get("completed", False)
-                    item["clock"] = espn_match.get("clock")
-                    item["status_text"] = espn_match.get("status_text")
-                    item["goals"] = espn_match.get("goals") or []
-                    if espn_match.get("date"):
-                        item["date"] = espn_match["date"]
-                        item["timestamp"] = _timestamp_jogo(espn_match["date"])
-                    if espn_match.get("venue") and espn_match["venue"] != "Estádio a definir":
-                        item["venue"] = espn_match["venue"]
-                    if espn_match.get("home_team") and espn_match["home_team"].get("score") is not None:
-                        item["home_team"]["score"] = espn_match["home_team"]["score"]
-                    if espn_match.get("away_team") and espn_match["away_team"].get("score") is not None:
-                        item["away_team"]["score"] = espn_match["away_team"]["score"]
-                    break
+            if not APENAS_AGENDADOS_SEM_JOGOS_ATIVOS:
+                for espn_match in matches_espn:
+                    if _chave_confronto(espn_match) == chave:
+                        item["status"] = espn_match["status"]
+                        item["completed"] = espn_match.get("completed", False)
+                        item["clock"] = espn_match.get("clock")
+                        item["status_text"] = espn_match.get("status_text")
+                        item["goals"] = espn_match.get("goals") or []
+                        if espn_match.get("date"):
+                            item["date"] = espn_match["date"]
+                            item["timestamp"] = _timestamp_jogo(espn_match["date"])
+                        if espn_match.get("venue") and espn_match["venue"] != "Estádio a definir":
+                            item["venue"] = espn_match["venue"]
+                        if espn_match.get("home_team") and espn_match["home_team"].get("score") is not None:
+                            item["home_team"]["score"] = espn_match["home_team"]["score"]
+                        if espn_match.get("away_team") and espn_match["away_team"].get("score") is not None:
+                            item["away_team"]["score"] = espn_match["away_team"]["score"]
+                        break
 
             item = _aplicar_janela_e_estado_geral(item, agora_brt=agora_brt)
             matches.append(item)
             ids_vistos.add(item["id"])
             confrontos_vistos.add(chave)
 
-        for m in matches_espn:
-            chave = _chave_confronto(m)
-            if m["id"] not in ids_vistos and chave not in confrontos_vistos:
-                matches.append(_aplicar_janela_e_estado_geral(m, agora_brt=agora_brt))
-                ids_vistos.add(m["id"])
-                confrontos_vistos.add(chave)
+        if not APENAS_AGENDADOS_SEM_JOGOS_ATIVOS:
+            for m in matches_espn:
+                chave = _chave_confronto(m)
+                if m["id"] not in ids_vistos and chave not in confrontos_vistos:
+                    matches.append(_aplicar_janela_e_estado_geral(m, agora_brt=agora_brt))
+                    ids_vistos.add(m["id"])
+                    confrontos_vistos.add(chave)
 
         rodada_atual = calcular_rodada_atual_serie_a(matches, raw_principal)
         for m in matches:
@@ -726,6 +747,16 @@ def obter_jogos_serie_a():
     except Exception as e:
         print(f"Erro em obter_jogos_serie_a: {e}")
         return []
+
+
+def obter_jogos_serie_a_por_abas():
+    """Retorna as abas separadas: apenas 'agendado' populado; 'ao_vivo' e 'encerrado' vazios."""
+    matches = obter_jogos_serie_a()
+    return {
+        "agendado": [m for m in matches if m.get("aba") == "agendado"],
+        "ao_vivo": [m for m in matches if m.get("aba") == "ao_vivo"],
+        "encerrado": [m for m in matches if m.get("aba") == "encerrado"],
+    }
 
 
 def obter_rodada_atual_serie_a():
