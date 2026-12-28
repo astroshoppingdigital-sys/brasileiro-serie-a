@@ -38,6 +38,9 @@ ESCUDOS_SERIE_A_2027 = {
     "coritiba": "https://i.postimg.cc/qRHbZ5RD/Gemini-Generated-Image-01898248ea932bfd.png",
     "coritiba fc": "https://i.postimg.cc/qRHbZ5RD/Gemini-Generated-Image-01898248ea932bfd.png",
     "coritiba foot ball club": "https://i.postimg.cc/qRHbZ5RD/Gemini-Generated-Image-01898248ea932bfd.png",
+    "vila nova": "https://i.postimg.cc/W1nM0pqJ/db07ea497d7012235c90871e9450759e.png",
+    "vila nova fc": "https://i.postimg.cc/W1nM0pqJ/db07ea497d7012235c90871e9450759e.png",
+    "vila nova futebol clube": "https://i.postimg.cc/W1nM0pqJ/db07ea497d7012235c90871e9450759e.png",
 }
 
 ESTADOS_VISUAL_SERIE_A = {
@@ -238,7 +241,11 @@ JOGOS_BASE_BRASILEIRAO_2027 = [
         "name": "Vila Nova vs Flamengo",
         "rodada": 1,
         "temporada": 2027,
-        "home_team": {"name": "Vila Nova", "logo": "", "score": None},
+        "home_team": {
+            "name": "Vila Nova",
+            "logo": ESCUDOS_SERIE_A_2027["vila nova"],
+            "score": None,
+        },
         "away_team": {"name": "Flamengo", "logo": "", "score": None},
         "venue": "A definir",
         "status": "PRE",
@@ -298,6 +305,8 @@ def _normalizar_texto(txt):
         "novo horizontino": "novorizontino",
         "coritiba fc": "coritiba",
         "coritiba foot ball club": "coritiba",
+        "vila nova fc": "vila nova",
+        "vila nova futebol clube": "vila nova",
     }
     return aliases.get(limpo, limpo)
 
