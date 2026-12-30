@@ -31,10 +31,20 @@ ESCUDOS_CLUBES: Dict[str, str] = {
 }
 
 ESTADIOS_MANDANTES: Dict[str, str] = {
+    "flamengo": "Maracanã, Rio de Janeiro - RJ",
+    "vasco": "São Januário, Rio de Janeiro - RJ",
+    "vasco da gama": "São Januário, Rio de Janeiro - RJ",
+    "palmeiras": "Allianz Parque, São Paulo - SP",
+    "santos": "Vila Belmiro, Santos - SP",
+    "novorizontino": "Estádio Jorge Ismael de Biasi, Novo Horizonte - SP",
+    "atlético-mg": "Arena MRV, Belo Horizonte - MG",
+    "juventude": "Estádio Alfredo Jaconi, Caxias do Sul - RS",
+    "coritiba": "Estádio Couto Pereira, Curitiba - PR",
+    "bahia": "Casa de Apostas Arena Fonte Nova, Salvador - BA",
+    "fortaleza": "Arena Castelão, Fortaleza - CE",
     "fluminense": "Maracanã, Rio de Janeiro - RJ",
     "red bull bragantino": "Estádio Nabi Abi Chedid, Bragança Paulista - SP",
     "corinthians": "Neo Química Arena, São Paulo - SP",
-    "santos": "Vila Belmiro, Santos - SP",
     "mirassol": "Estádio José Maria de Campos Maia, Mirassol - SP",
     "cruzeiro": "Mineirão, Belo Horizonte - MG",
     "grêmio": "Arena do Grêmio, Porto Alegre - RS",
@@ -45,27 +55,28 @@ ESTADIOS_MANDANTES: Dict[str, str] = {
     "vila nova fc": "Estádio Serra Dourada, Goiânia - GO",
 }
 
-_CONFRONTOS_BRASILEIRAO_R8: List[Tuple[str, str]] = [
-    ("Fluminense", "Atlético-MG"),
-    ("Red Bull Bragantino", "São Paulo"),
-    ("Corinthians", "Coritiba"),
-    ("Santos", "Flamengo"),
-    ("Mirassol", "Bahia"),
-    ("Cruzeiro", "Vasco da Gama"),
-    ("Grêmio", "Fortaleza"),
-    ("Athletico-PR", "Novorizontino"),
-    ("Vitória", "Juventude"),
-    ("Vila Nova", "Palmeiras"),
+_CONFRONTOS_BRASILEIRAO_R9: List[Tuple[str, str]] = [
+    ("Flamengo", "Cruzeiro"),
+    ("Vasco", "Grêmio"),
+    ("Palmeiras", "Athletico-PR"),
+    ("Santos", "São Paulo"),
+    ("Novorizontino", "Mirassol"),
+    ("Atlético-MG", "Vitória"),
+    ("Juventude", "Fluminense"),
+    ("Coritiba", "Vila Nova"),
+    ("Bahia", "Corinthians"),
+    ("Fortaleza", "Red Bull Bragantino"),
 ]
 
-JOGOS_BRASILEIRAO_2027_R8: List[Dict[str, Any]] = [
+JOGOS_BRASILEIRAO_2027_R9: List[Dict[str, Any]] = [
     {
-        "id": f"brasileirao-2027-r8-{idx + 1}",
+        "id": f"brasileirao-2027-r9-{idx + 1}",
         "name": f"{mandante} vs {visitante}",
         "competicao": "Campeonato Brasileiro Série A",
         "fase": "Pontos Corridos",
         "status_fase": "horario_a_confirmar",
-        "rodada": "8ª Rodada",
+        "rodada": "9ª Rodada",
+        "janela_rodada": "3, 4 e 5/4/2027",
         "permite_prorrogacao": False,
         "permite_penaltis": False,
         "data_hora": None,
@@ -91,7 +102,7 @@ JOGOS_BRASILEIRAO_2027_R8: List[Dict[str, Any]] = [
         "cartoes_vermelhos": [],
         "penaltis": None,
     }
-    for idx, (mandante, visitante) in enumerate(_CONFRONTOS_BRASILEIRAO_R8)
+    for idx, (mandante, visitante) in enumerate(_CONFRONTOS_BRASILEIRAO_R9)
 ]
 
 STATUS_ENCERRADOS_FONTE = {
@@ -339,7 +350,8 @@ def _mapear_evento_espn(ev: Dict[str, Any], fallback_base: Dict[str, Any]) -> Di
         "competicao": "Campeonato Brasileiro Série A",
         "fase": "Pontos Corridos",
         "status_fase": "confirmada" if dt_brt else "horario_a_confirmar",
-        "rodada": "8ª Rodada",
+        "rodada": "9ª Rodada",
+        "janela_rodada": "3, 4 e 5/4/2027",
         "permite_prorrogacao": False,
         "permite_penaltis": False,
         "data_hora": data_iso,
@@ -391,7 +403,7 @@ class SportsService:
             events = payload.get("events") or []
             for ev in events:
                 titulo = (ev.get("name") or "").lower()
-                for base in JOGOS_BRASILEIRAO_2027_R8:
+                for base in JOGOS_BRASILEIRAO_2027_R9:
                     m_norm = _normalizar_clube(base["mandante"])
                     v_norm = _normalizar_clube(base["visitante"])
                     if m_norm in titulo and v_norm in titulo:
@@ -408,7 +420,7 @@ class SportsService:
             return jogos_espn
         if cls._cache_jogos:
             return [dict(item) for item in cls._cache_jogos]
-        return [dict(item) for item in JOGOS_BRASILEIRAO_2027_R8]
+        return [dict(item) for item in JOGOS_BRASILEIRAO_2027_R9]
 
     @classmethod
     def _obter_jogos_sincronos(cls) -> List[Dict[str, Any]]:
@@ -545,7 +557,8 @@ class SportsService:
         return {
             "competicao": "Campeonato Brasileiro Série A",
             "slug": "brasileirao",
-            "rodada": "8ª Rodada",
+            "rodada": "9ª Rodada",
+            "janela_rodada": "3, 4 e 5/4/2027",
             "fonte": "espn",
             "aba": aba_norm or "todos",
             "polling_segundos": cls.POLLING_SEGUNDOS,
