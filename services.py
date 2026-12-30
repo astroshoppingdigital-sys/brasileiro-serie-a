@@ -22,6 +22,14 @@ ESPN_BRASILEIRAO_LEAGUES: List[str] = [
     if s.strip()
 ]
 
+ESCUDOS_CLUBES: Dict[str, str] = {
+    "novorizontino": "https://i.postimg.cc/Z53XC0bt/images-removebg-preview.png",
+    "novo horizontino": "https://i.postimg.cc/Z53XC0bt/images-removebg-preview.png",
+    "grêmio novorizontino": "https://i.postimg.cc/Z53XC0bt/images-removebg-preview.png",
+    "vila nova": "https://i.postimg.cc/wBg4MV4t/db07ea497d7012235c90871e9450759e.png",
+    "vila nova fc": "https://i.postimg.cc/wBg4MV4t/db07ea497d7012235c90871e9450759e.png",
+}
+
 ESTADIOS_MANDANTES: Dict[str, str] = {
     "fluminense": "Maracanã, Rio de Janeiro - RJ",
     "red bull bragantino": "Estádio Nabi Abi Chedid, Bragança Paulista - SP",
@@ -31,8 +39,10 @@ ESTADIOS_MANDANTES: Dict[str, str] = {
     "cruzeiro": "Mineirão, Belo Horizonte - MG",
     "grêmio": "Arena do Grêmio, Porto Alegre - RS",
     "athletico-pr": "Ligga Arena, Curitiba - PR",
+    "athletico paranaense": "Ligga Arena, Curitiba - PR",
     "vitória": "Barradão, Salvador - BA",
     "vila nova": "Estádio Serra Dourada, Goiânia - GO",
+    "vila nova fc": "Estádio Serra Dourada, Goiânia - GO",
 }
 
 _CONFRONTOS_BRASILEIRAO_R8: List[Tuple[str, str]] = [
@@ -63,6 +73,10 @@ JOGOS_BRASILEIRAO_2027_R8: List[Dict[str, Any]] = [
         "estadio": ESTADIOS_MANDANTES.get(mandante.strip().lower(), ""),
         "mandante": mandante,
         "visitante": visitante,
+        "escudo_mandante": ESCUDOS_CLUBES.get(mandante.strip().lower()),
+        "escudo_visitante": ESCUDOS_CLUBES.get(visitante.strip().lower()),
+        "home_logo": ESCUDOS_CLUBES.get(mandante.strip().lower()),
+        "away_logo": ESCUDOS_CLUBES.get(visitante.strip().lower()),
         "placar_mandante": None,
         "placar_visitante": None,
         "placar": "vs",
@@ -91,6 +105,13 @@ STATUS_ENCERRADOS_FONTE = {
 
 def _normalizar_clube(nome: Optional[str]) -> str:
     return (nome or "").strip().lower()
+
+
+def _obter_escudo(nome: Optional[str], fallback_espn: Optional[str] = None) -> Optional[str]:
+    chave = _normalizar_clube(nome)
+    if chave in ESCUDOS_CLUBES and ESCUDOS_CLUBES[chave]:
+        return ESCUDOS_CLUBES[chave]
+    return fallback_espn
 
 
 def _obter_estadio_mandante(mandante: Optional[str], fallback: Optional[str] = None) -> Optional[str]:
@@ -309,6 +330,9 @@ def _mapear_evento_espn(ev: Dict[str, Any], fallback_base: Dict[str, Any]) -> Di
     if placar_m is not None and placar_v is not None and placar_m != placar_v:
         vencedor = "mandante" if placar_m > placar_v else "visitante"
 
+    escudo_m = _obter_escudo(mandante, home_team.get("logo"))
+    escudo_v = _obter_escudo(visitante, away_team.get("logo"))
+
     return {
         "id": ev.get("id") or fallback_base["id"],
         "name": f"{mandante} vs {visitante}",
@@ -323,8 +347,10 @@ def _mapear_evento_espn(ev: Dict[str, Any], fallback_base: Dict[str, Any]) -> Di
         "estadio": _obter_estadio_mandante(mandante, fallback_base["estadio"]),
         "mandante": mandante,
         "visitante": visitante,
-        "escudo_mandante": home_team.get("logo"),
-        "escudo_visitante": away_team.get("logo"),
+        "escudo_mandante": escudo_m,
+        "escudo_visitante": escudo_v,
+        "home_logo": escudo_m,
+        "away_logo": escudo_v,
         "placar_mandante": placar_m,
         "placar_visitante": placar_v,
         "placar": f"{placar_m} - {placar_v}" if (placar_m is not None and placar_v is not None) else "vs",
@@ -399,7 +425,14 @@ class SportsService:
 
         mandante = item.get("mandante") or ""
         visitante = item.get("visitante") or ""
+        escudo_m = _obter_escudo(mandante, item.get("escudo_mandante") or item.get("home_logo"))
+        escudo_v = _obter_escudo(visitante, item.get("escudo_visitante") or item.get("away_logo"))
+
         item["estadio"] = _obter_estadio_mandante(mandante, item.get("estadio"))
+        item["escudo_mandante"] = escudo_m
+        item["escudo_visitante"] = escudo_v
+        item["home_logo"] = escudo_m
+        item["away_logo"] = escudo_v
 
         gols_raw = item.get("gols") or []
         gols = [_normalizar_gol(g, mandante, visitante) for g in gols_raw if isinstance(g, dict)]
