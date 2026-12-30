@@ -864,12 +864,49 @@ class SportsService:
         return item
 
     @classmethod
+    def calcular_contador_rodadas(
+        cls,
+        jogos: List[Dict[str, Any]],
+        agora: Optional[datetime] = None,
+    ) -> Dict[str, Any]:
+        now = (agora or datetime.now(TZ_BRT)).astimezone(TZ_BRT)
+        rodadas_iniciadas: List[int] = []
+
+        for num_rodada in sorted(RODADAS_BRASILEIRAO_2027.keys()):
+            partidas_rodada = [j for j in jogos if j.get("rodada_numero") == num_rodada]
+            iniciou = False
+
+            for j in partidas_rodada:
+                if j.get("status") in {"ao_vivo", "encerrado"}:
+                    iniciou = True
+                    break
+                inicio = _parse_iso_brt(j.get("data_hora"))
+                if inicio is not None and now >= (inicio - timedelta(minutes=10)):
+                    iniciou = True
+                    break
+
+            if iniciou:
+                rodadas_iniciadas.append(num_rodada)
+
+        rodada_atual = max(rodadas_iniciadas) if rodadas_iniciadas else 0
+        return {
+            "rodada_atual": rodada_atual,
+            "total_rodadas": 38,
+            "rodadas_iniciadas": rodadas_iniciadas,
+            "em_andamento": rodada_atual > 0,
+            "label": f"{rodada_atual}/38" if rodada_atual > 0 else "0/38",
+        }
+
+    @classmethod
     def obter_brasileirao_2027(
         cls,
         aba: Optional[str] = None,
         rodada: Optional[int] = None,
     ) -> Dict[str, Any]:
-        jogos = [cls.enriquecer_jogo(j) for j in cls._obter_jogos_sincronos()]
+        jogos_todos = [cls.enriquecer_jogo(j) for j in cls._obter_jogos_sincronos()]
+        contador_rodadas = cls.calcular_contador_rodadas(jogos_todos)
+
+        jogos = jogos_todos
         if rodada is not None:
             jogos = [j for j in jogos if j.get("rodada_numero") == rodada]
 
@@ -885,6 +922,7 @@ class SportsService:
             "slug": "brasileirao",
             "rodada": f"{rodada}ª Rodada" if rodada is not None else "1ª à 38ª Rodada",
             "rodadas_disponiveis": sorted(RODADAS_BRASILEIRAO_2027.keys()),
+            "contador_rodadas": contador_rodadas,
             "fonte": "espn",
             "aba": aba_norm or "todos",
             "polling_segundos": cls.POLLING_SEGUNDOS,
