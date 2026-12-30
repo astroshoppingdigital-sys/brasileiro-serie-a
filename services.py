@@ -28,6 +28,8 @@ ESCUDOS_CLUBES: Dict[str, str] = {
     "grêmio novorizontino": "https://i.postimg.cc/Z53XC0bt/images-removebg-preview.png",
     "vila nova": "https://i.postimg.cc/wBg4MV4t/db07ea497d7012235c90871e9450759e.png",
     "vila nova fc": "https://i.postimg.cc/wBg4MV4t/db07ea497d7012235c90871e9450759e.png",
+    "fortaleza": "https://i.postimg.cc/P5xkJdCQ/fortaleza-esporte-clube-logo-png-seeklogo-281975.png",
+    "fortaleza ec": "https://i.postimg.cc/P5xkJdCQ/fortaleza-esporte-clube-logo-png-seeklogo-281975.png",
 }
 
 ESTADIOS_MANDANTES: Dict[str, str] = {
