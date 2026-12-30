@@ -31,87 +31,192 @@ ESCUDOS_CLUBES: Dict[str, str] = {
 }
 
 ESTADIOS_MANDANTES: Dict[str, str] = {
+    "fluminense": "Maracanã, Rio de Janeiro - RJ",
+    "red bull bragantino": "Estádio Nabi Abi Chedid, Bragança Paulista - SP",
+    "bragantino": "Estádio Nabi Abi Chedid, Bragança Paulista - SP",
+    "corinthians": "Neo Química Arena, São Paulo - SP",
+    "são paulo": "Morumbi, São Paulo - SP",
+    "mirassol": "Estádio José Maria de Campos Maia, Mirassol - SP",
+    "atlético-mg": "Arena MRV, Belo Horizonte - MG",
+    "grêmio": "Arena do Grêmio, Porto Alegre - RS",
+    "coritiba": "Estádio Couto Pereira, Curitiba - PR",
+    "vitória": "Barradão, Salvador - BA",
+    "fortaleza": "Arena Castelão, Fortaleza - CE",
     "flamengo": "Maracanã, Rio de Janeiro - RJ",
     "vasco": "São Januário, Rio de Janeiro - RJ",
     "vasco da gama": "São Januário, Rio de Janeiro - RJ",
-    "corinthians": "Neo Química Arena, São Paulo - SP",
+    "palmeiras": "Allianz Parque, São Paulo - SP",
     "santos": "Vila Belmiro, Santos - SP",
     "novorizontino": "Estádio Jorge Ismael de Biasi, Novo Horizonte - SP",
     "cruzeiro": "Mineirão, Belo Horizonte - MG",
     "juventude": "Estádio Alfredo Jaconi, Caxias do Sul - RS",
-    "coritiba": "Estádio Couto Pereira, Curitiba - PR",
-    "bahia": "Casa de Apostas Arena Fonte Nova, Salvador - BA",
-    "fortaleza": "Arena Castelão, Fortaleza - CE",
-    "palmeiras": "Allianz Parque, São Paulo - SP",
-    "atlético-mg": "Arena MRV, Belo Horizonte - MG",
-    "grêmio": "Arena do Grêmio, Porto Alegre - RS",
     "athletico-pr": "Ligga Arena, Curitiba - PR",
     "athletico paranaense": "Ligga Arena, Curitiba - PR",
-    "vitória": "Barradão, Salvador - BA",
-    "fluminense": "Maracanã, Rio de Janeiro - RJ",
-    "red bull bragantino": "Estádio Nabi Abi Chedid, Bragança Paulista - SP",
-    "bragantino": "Estádio Nabi Abi Chedid, Bragança Paulista - SP",
-    "são paulo": "Morumbi, São Paulo - SP",
-    "mirassol": "Estádio José Maria de Campos Maia, Mirassol - SP",
+    "bahia": "Casa de Apostas Arena Fonte Nova, Salvador - BA",
     "vila nova": "Estádio Serra Dourada, Goiânia - GO",
     "vila nova fc": "Estádio Serra Dourada, Goiânia - GO",
 }
 
-_CONFRONTOS_BRASILEIRAO_R11: List[Tuple[str, str]] = [
-    ("Flamengo", "Vitória"),
-    ("Vasco", "Atlético-MG"),
-    ("Corinthians", "Vila Nova"),
-    ("Santos", "Mirassol"),
-    ("Novorizontino", "Palmeiras"),
-    ("Cruzeiro", "Athletico-PR"),
-    ("Juventude", "Grêmio"),
-    ("Coritiba", "São Paulo"),
-    ("Bahia", "Bragantino"),
-    ("Fortaleza", "Fluminense"),
-]
+JANELAS_RODADAS_2027: Dict[int, str] = {
+    1: "27 e 28 de janeiro de 2027",
+    2: "3 e 4 de fevereiro de 2027",
+    3: "10 e 11 de fevereiro de 2027",
+    4: "17 e 18 de fevereiro de 2027",
+    5: "10 e 11 de março de 2027",
+    6: "13, 14 e 15 de março de 2027",
+    7: "20 e 21 de março de 2027",
+    8: "A confirmar",
+    9: "3, 4 e 5 de abril de 2027",
+    10: "10, 11 e 12 de abril de 2027",
+    11: "A confirmar",
+    12: "24, 25 ou 26 de abril de 2027",
+}
 
-JOGOS_BRASILEIRAO_2027_R11: List[Dict[str, Any]] = [
-    {
-        "id": f"brasileirao-2027-r11-{idx + 1}",
-        "name": f"{mandante} vs {visitante}",
-        "competicao": "Campeonato Brasileiro Série A",
-        "fase": "Pontos Corridos",
-        "status_fase": "horario_a_confirmar",
-        "rodada": "11ª Rodada",
-        "permite_prorrogacao": False,
-        "permite_penaltis": False,
-        "data_hora": None,
-        "data_texto": "A confirmar",
-        "estadio": ESTADIOS_MANDANTES.get(mandante.strip().lower(), ""),
-        "mandante": mandante,
-        "visitante": visitante,
-        "escudo_mandante": ESCUDOS_CLUBES.get(mandante.strip().lower()),
-        "escudo_visitante": ESCUDOS_CLUBES.get(visitante.strip().lower()),
-        "home_logo": ESCUDOS_CLUBES.get(mandante.strip().lower()),
-        "away_logo": ESCUDOS_CLUBES.get(visitante.strip().lower()),
-        "placar_mandante": None,
-        "placar_visitante": None,
-        "placar": "vs",
-        "minuto": None,
-        "periodo": None,
-        "status": "agendado",
-        "encerrado": False,
-        "teve_prorrogacao": False,
-        "foi_para_penaltis": False,
-        "gols": [],
-        "cartoes_amarelos": [],
-        "cartoes_vermelhos": [],
-        "penaltis": None,
-    }
-    for idx, (mandante, visitante) in enumerate(_CONFRONTOS_BRASILEIRAO_R11)
-]
-
-STATUS_ENCERRADOS_FONTE = {
-    "encerrado",
-    "finalizado",
-    "ft",
-    "status_final",
-    "status_full_time",
+RODADAS_BRASILEIRAO_2027: Dict[int, List[Tuple[str, str]]] = {
+    1: [
+        ("Fluminense", "Mirassol"),
+        ("Vasco", "Corinthians"),
+        ("Palmeiras", "Fortaleza"),
+        ("São Paulo", "Bahia"),
+        ("Novorizontino", "Coritiba"),
+        ("Atlético-MG", "Juventude"),
+        ("Grêmio", "Red Bull Bragantino"),
+        ("Athletico-PR", "Santos"),
+        ("Vitória", "Cruzeiro"),
+        ("Vila Nova", "Flamengo"),
+    ],
+    2: [
+        ("Flamengo", "Athletico-PR"),
+        ("Red Bull Bragantino", "Vitória"),
+        ("Corinthians", "Fluminense"),
+        ("Santos", "Atlético-MG"),
+        ("Mirassol", "Grêmio"),
+        ("Cruzeiro", "Palmeiras"),
+        ("Juventude", "São Paulo"),
+        ("Coritiba", "Vasco"),
+        ("Bahia", "Novorizontino"),
+        ("Fortaleza", "Vila Nova"),
+    ],
+    3: [
+        ("Fluminense", "Bahia"),
+        ("Red Bull Bragantino", "Mirassol"),
+        ("Palmeiras", "Vasco"),
+        ("São Paulo", "Cruzeiro"),
+        ("Novorizontino", "Santos"),
+        ("Atlético-MG", "Corinthians"),
+        ("Grêmio", "Flamengo"),
+        ("Athletico-PR", "Juventude"),
+        ("Vitória", "Vila Nova"),
+        ("Fortaleza", "Coritiba"),
+    ],
+    4: [
+        ("Flamengo", "Fortaleza"),
+        ("Vasco", "Novorizontino"),
+        ("Corinthians", "Red Bull Bragantino"),
+        ("Santos", "Vitória"),
+        ("Mirassol", "São Paulo"),
+        ("Cruzeiro", "Fluminense"),
+        ("Juventude", "Palmeiras"),
+        ("Coritiba", "Grêmio"),
+        ("Bahia", "Atlético-MG"),
+        ("Vila Nova", "Athletico-PR"),
+    ],
+    5: [
+        ("Fluminense", "Grêmio"),
+        ("Vasco", "Flamengo"),
+        ("Palmeiras", "Mirassol"),
+        ("São Paulo", "Corinthians"),
+        ("Novorizontino", "Red Bull Bragantino"),
+        ("Atlético-MG", "Cruzeiro"),
+        ("Juventude", "Vila Nova"),
+        ("Athletico-PR", "Coritiba"),
+        ("Bahia", "Vitória"),
+        ("Fortaleza", "Santos"),
+    ],
+    6: [
+        ("Flamengo", "Juventude"),
+        ("Red Bull Bragantino", "Coritiba"),
+        ("Corinthians", "Novorizontino"),
+        ("Santos", "Palmeiras"),
+        ("Mirassol", "Fortaleza"),
+        ("Cruzeiro", "Bahia"),
+        ("Grêmio", "Atlético-MG"),
+        ("Athletico-PR", "Fluminense"),
+        ("Vitória", "São Paulo"),
+        ("Vila Nova", "Vasco"),
+    ],
+    7: [
+        ("Fluminense", "Vila Nova"),
+        ("Vasco", "Athletico-PR"),
+        ("Palmeiras", "Flamengo"),
+        ("São Paulo", "Grêmio"),
+        ("Novorizontino", "Vitória"),
+        ("Atlético-MG", "Red Bull Bragantino"),
+        ("Juventude", "Cruzeiro"),
+        ("Coritiba", "Mirassol"),
+        ("Bahia", "Santos"),
+        ("Fortaleza", "Corinthians"),
+    ],
+    8: [
+        ("Fluminense", "Atlético-MG"),
+        ("Red Bull Bragantino", "São Paulo"),
+        ("Corinthians", "Coritiba"),
+        ("Santos", "Flamengo"),
+        ("Mirassol", "Bahia"),
+        ("Cruzeiro", "Vasco da Gama"),
+        ("Grêmio", "Fortaleza"),
+        ("Athletico-PR", "Novorizontino"),
+        ("Vitória", "Juventude"),
+        ("Vila Nova", "Palmeiras"),
+    ],
+    9: [
+        ("Flamengo", "Cruzeiro"),
+        ("Vasco", "Grêmio"),
+        ("Palmeiras", "Athletico-PR"),
+        ("Santos", "São Paulo"),
+        ("Novorizontino", "Mirassol"),
+        ("Atlético-MG", "Vitória"),
+        ("Juventude", "Fluminense"),
+        ("Coritiba", "Vila Nova"),
+        ("Bahia", "Corinthians"),
+        ("Fortaleza", "Red Bull Bragantino"),
+    ],
+    10: [
+        ("Fluminense", "Flamengo"),
+        ("Red Bull Bragantino", "Juventude"),
+        ("Palmeiras", "Corinthians"),
+        ("São Paulo", "Novorizontino"),
+        ("Mirassol", "Cruzeiro"),
+        ("Atlético-MG", "Coritiba"),
+        ("Grêmio", "Santos"),
+        ("Athletico-PR", "Fortaleza"),
+        ("Vitória", "Vasco"),
+        ("Vila Nova", "Bahia"),
+    ],
+    11: [
+        ("Flamengo", "Vitória"),
+        ("Vasco", "Atlético-MG"),
+        ("Corinthians", "Vila Nova"),
+        ("Santos", "Mirassol"),
+        ("Novorizontino", "Palmeiras"),
+        ("Cruzeiro", "Athletico-PR"),
+        ("Juventude", "Grêmio"),
+        ("Coritiba", "São Paulo"),
+        ("Bahia", "Bragantino"),
+        ("Fortaleza", "Fluminense"),
+    ],
+    12: [
+        ("Fluminense", "Santos"),
+        ("Red Bull Bragantino", "Cruzeiro"),
+        ("Corinthians", "Juventude"),
+        ("São Paulo", "Vasco"),
+        ("Mirassol", "Flamengo"),
+        ("Atlético-MG", "Vila Nova"),
+        ("Grêmio", "Athletico-PR"),
+        ("Coritiba", "Bahia"),
+        ("Vitória", "Palmeiras"),
+        ("Fortaleza", "Novorizontino"),
+    ],
 }
 
 
@@ -131,6 +236,66 @@ def _obter_estadio_mandante(mandante: Optional[str], fallback: Optional[str] = N
     if chave in ESTADIOS_MANDANTES:
         return ESTADIOS_MANDANTES[chave]
     return fallback
+
+
+def construir_jogos_acumulados(
+    rodadas: Optional[Dict[int, List[Tuple[str, str]]]] = None,
+) -> List[Dict[str, Any]]:
+    mapa = rodadas or RODADAS_BRASILEIRAO_2027
+    jogos: List[Dict[str, Any]] = []
+    for num_rodada in sorted(mapa.keys()):
+        janela = JANELAS_RODADAS_2027.get(num_rodada, "A confirmar")
+        for idx, (mandante, visitante) in enumerate(mapa[num_rodada]):
+            escudo_m = _obter_escudo(mandante)
+            escudo_v = _obter_escudo(visitante)
+            jogos.append(
+                {
+                    "id": f"brasileirao-2027-r{num_rodada}-{idx + 1}",
+                    "name": f"{mandante} vs {visitante}",
+                    "competicao": "Campeonato Brasileiro Série A",
+                    "fase": "Pontos Corridos",
+                    "status_fase": "horario_a_confirmar",
+                    "rodada": f"{num_rodada}ª Rodada",
+                    "rodada_numero": num_rodada,
+                    "janela_rodada": janela,
+                    "permite_prorrogacao": False,
+                    "permite_penaltis": False,
+                    "data_hora": None,
+                    "data_texto": "A confirmar",
+                    "estadio": _obter_estadio_mandante(mandante, ""),
+                    "mandante": mandante,
+                    "visitante": visitante,
+                    "escudo_mandante": escudo_m,
+                    "escudo_visitante": escudo_v,
+                    "home_logo": escudo_m,
+                    "away_logo": escudo_v,
+                    "placar_mandante": None,
+                    "placar_visitante": None,
+                    "placar": "vs",
+                    "minuto": None,
+                    "periodo": None,
+                    "status": "agendado",
+                    "encerrado": False,
+                    "teve_prorrogacao": False,
+                    "foi_para_penaltis": False,
+                    "gols": [],
+                    "cartoes_amarelos": [],
+                    "cartoes_vermelhos": [],
+                    "penaltis": None,
+                }
+            )
+    return jogos
+
+
+JOGOS_BRASILEIRAO_2027_ACUMULADOS: List[Dict[str, Any]] = construir_jogos_acumulados()
+
+STATUS_ENCERRADOS_FONTE = {
+    "encerrado",
+    "finalizado",
+    "ft",
+    "status_final",
+    "status_full_time",
+}
 
 
 def _parse_iso_brt(valor: Optional[str]) -> Optional[datetime]:
@@ -167,40 +332,23 @@ def _classificar_por_minuto_e_periodo(
 
     if p in {"intervalo", "ht", "status_halftime"}:
         return ("ao_vivo", "Intervalo em descanso", "#EAB308")
-
     if p in {"1t", "primeiro_tempo", "1h"}:
-        if min_num is not None and min_num > 45:
-            return ("ao_vivo", "Acréscimos 1ºT", "#16A34A")
-        rotulo = "Acréscimos 1ºT" if tem_acrescimo else "1º Tempo"
+        rotulo = "Acréscimos 1ºT" if (tem_acrescimo or (min_num is not None and min_num > 45)) else "1º Tempo"
         return ("ao_vivo", rotulo, "#16A34A")
-
     if p in {"2t", "segundo_tempo", "2h"}:
-        if min_num is not None and min_num > 90:
-            return ("ao_vivo", "Acréscimos 2ºT", "#16A34A")
-        rotulo = "Acréscimos 2ºT" if tem_acrescimo else "2º Tempo"
+        rotulo = "Acréscimos 2ºT" if (tem_acrescimo or (min_num is not None and min_num > 90)) else "2º Tempo"
         return ("ao_vivo", rotulo, "#16A34A")
-
     if min_num is not None:
         if min_num <= 45:
-            rotulo = "Acréscimos 1ºT" if tem_acrescimo else "1º Tempo"
-            return ("ao_vivo", rotulo, "#16A34A")
-        rotulo = "Acréscimos 2ºT" if tem_acrescimo else "2º Tempo"
-        return ("ao_vivo", rotulo, "#16A34A")
-
+            return ("ao_vivo", "Acréscimos 1ºT" if tem_acrescimo else "1º Tempo", "#16A34A")
+        return ("ao_vivo", "Acréscimos 2ºT" if tem_acrescimo else "2º Tempo", "#16A34A")
     if p in {"acrescimos", "stoppage"}:
         return ("ao_vivo", "Nos acréscimos", "#16A34A")
-
     return ("ao_vivo", "Em andamento", "#16A34A")
 
 
 def _normalizar_gol(gol: Dict[str, Any], mandante: str, visitante: str) -> Dict[str, Any]:
-    jogador = (
-        gol.get("jogador")
-        or gol.get("autor")
-        or gol.get("player")
-        or gol.get("scorer")
-        or ""
-    )
+    jogador = gol.get("jogador") or gol.get("autor") or gol.get("player") or gol.get("scorer") or ""
     time_raw = gol.get("time") or gol.get("clube") or gol.get("team") or ""
     lado = gol.get("lado")
     if not lado and time_raw:
@@ -209,10 +357,8 @@ def _normalizar_gol(gol: Dict[str, Any], mandante: str, visitante: str) -> Dict[
             lado = "mandante"
         elif t_norm == _normalizar_clube(visitante):
             lado = "visitante"
-
     minuto_raw = gol.get("minuto") or gol.get("minute")
     min_num, tem_acrescimo, _ = _extrair_minuto_base(minuto_raw)
-
     return {
         "jogador": jogador,
         "autor": jogador,
@@ -227,156 +373,12 @@ def _normalizar_gol(gol: Dict[str, Any], mandante: str, visitante: str) -> Dict[
 
 
 def _normalizar_cartao(cartao: Dict[str, Any], cor: str) -> Dict[str, Any]:
-    jogador = (
-        cartao.get("jogador")
-        or cartao.get("autor")
-        or cartao.get("player")
-        or ""
-    )
+    jogador = cartao.get("jogador") or cartao.get("autor") or cartao.get("player") or ""
     return {
         "jogador": jogador,
         "time": cartao.get("time") or cartao.get("clube") or cartao.get("team") or "",
         "minuto": cartao.get("minuto") or cartao.get("minute"),
         "cor": cor,
-    }
-
-
-def _mapear_evento_espn(ev: Dict[str, Any], fallback_base: Dict[str, Any]) -> Dict[str, Any]:
-    competitions = ev.get("competitions") or []
-    comp = competitions[0] if competitions else {}
-    competitors = comp.get("competitors") or []
-
-    home = next((c for c in competitors if c.get("homeAway") == "home"), competitors[0] if competitors else {})
-    away = next((c for c in competitors if c.get("homeAway") == "away"), competitors[1] if len(competitors) > 1 else {})
-
-    home_team = home.get("team") or {}
-    away_team = away.get("team") or {}
-    mandante = home_team.get("shortDisplayName") or home_team.get("displayName") or fallback_base["mandante"]
-    visitante = away_team.get("shortDisplayName") or away_team.get("displayName") or fallback_base["visitante"]
-
-    status_obj = comp.get("status") or ev.get("status") or {}
-    status_type = status_obj.get("type") or {}
-    state_espn = (status_type.get("state") or "").lower()
-    name_espn = (status_type.get("name") or "").lower()
-    completed_espn = bool(status_type.get("completed"))
-
-    periodo_num = status_obj.get("period")
-    relogio = status_obj.get("displayClock")
-    minuto_num, _, _ = _extrair_minuto_base(relogio)
-
-    if completed_espn or name_espn in STATUS_ENCERRADOS_FONTE:
-        status_raw = "encerrado"
-        encerrado = True
-    elif name_espn == "status_halftime":
-        status_raw = "intervalo"
-        encerrado = False
-    elif state_espn == "in":
-        if periodo_num == 1:
-            status_raw = "1t"
-        elif periodo_num == 2:
-            status_raw = "2t"
-        else:
-            status_raw = "ao_vivo"
-        encerrado = False
-    else:
-        status_raw = "agendado"
-        encerrado = False
-
-    placar_m = int(home["score"]) if str(home.get("score", "")).isdigit() else None
-    placar_v = int(away["score"]) if str(away.get("score", "")).isdigit() else None
-
-    gols: List[Dict[str, Any]] = []
-    amarelos: List[Dict[str, Any]] = []
-    vermelhos: List[Dict[str, Any]] = []
-
-    team_map = {
-        str(home_team.get("id")): mandante,
-        str(away_team.get("id")): visitante,
-    }
-
-    for det in comp.get("details") or []:
-        tipo_txt = ((det.get("type") or {}).get("text") or "").lower()
-        clock_txt = (det.get("clock") or {}).get("displayValue")
-        athletes = det.get("athletesInvolved") or []
-        jogador = (athletes[0].get("displayName") if athletes else "") or ""
-        team_id = str(((det.get("team") or {}).get("id")) or "")
-        clube = team_map.get(team_id, "")
-        lado = "mandante" if team_id == str(home_team.get("id")) else ("visitante" if team_id == str(away_team.get("id")) else None)
-
-        if det.get("scoringPlay") or "goal" in tipo_txt or "gol" in tipo_txt:
-            es_contra = "own" in tipo_txt or "contra" in tipo_txt
-            gols.append({
-                "jogador": jogador,
-                "time": clube,
-                "lado": lado,
-                "minuto": clock_txt,
-                "periodo": "tempo_normal",
-                "tipo": "contra" if es_contra else "normal",
-            })
-        elif "yellow" in tipo_txt or "amarelo" in tipo_txt:
-            amarelos.append({"jogador": jogador, "time": clube, "minuto": clock_txt})
-        elif "red" in tipo_txt or "vermelho" in tipo_txt:
-            vermelhos.append({"jogador": jogador, "time": clube, "minuto": clock_txt})
-
-    if (placar_m is None or placar_v is None) and gols and status_raw != "agendado":
-        calc_m = 0
-        calc_v = 0
-        for g in gols:
-            lado = g.get("lado")
-            contra = g.get("tipo") == "contra"
-            if lado == "mandante":
-                calc_v += 1 if contra else 0
-                calc_m += 0 if contra else 1
-            elif lado == "visitante":
-                calc_m += 1 if contra else 0
-                calc_v += 0 if contra else 1
-        placar_m = calc_m
-        placar_v = calc_v
-
-    data_iso = ev.get("date") or fallback_base["data_hora"]
-    dt_brt = _parse_iso_brt(data_iso)
-    data_texto = dt_brt.strftime("%d/%m/%Y - %H:%M") if dt_brt else fallback_base["data_texto"]
-    periodo_mapa = {1: "1t", 2: "2t"}
-
-    vencedor: Optional[str] = None
-    if placar_m is not None and placar_v is not None and placar_m != placar_v:
-        vencedor = "mandante" if placar_m > placar_v else "visitante"
-
-    escudo_m = _obter_escudo(mandante, home_team.get("logo"))
-    escudo_v = _obter_escudo(visitante, away_team.get("logo"))
-
-    return {
-        "id": ev.get("id") or fallback_base["id"],
-        "name": f"{mandante} vs {visitante}",
-        "competicao": "Campeonato Brasileiro Série A",
-        "fase": "Pontos Corridos",
-        "status_fase": "confirmada" if dt_brt else "horario_a_confirmar",
-        "rodada": "11ª Rodada",
-        "permite_prorrogacao": False,
-        "permite_penaltis": False,
-        "data_hora": data_iso,
-        "data_texto": data_texto,
-        "estadio": _obter_estadio_mandante(mandante, fallback_base["estadio"]),
-        "mandante": mandante,
-        "visitante": visitante,
-        "escudo_mandante": escudo_m,
-        "escudo_visitante": escudo_v,
-        "home_logo": escudo_m,
-        "away_logo": escudo_v,
-        "placar_mandante": placar_m,
-        "placar_visitante": placar_v,
-        "placar": f"{placar_m} - {placar_v}" if (placar_m is not None and placar_v is not None) else "vs",
-        "vencedor": vencedor,
-        "minuto": minuto_num if minuto_num is not None else relogio,
-        "periodo": periodo_mapa.get(periodo_num),
-        "status": status_raw,
-        "encerrado": encerrado,
-        "teve_prorrogacao": False,
-        "foi_para_penaltis": False,
-        "gols": gols,
-        "cartoes_amarelos": amarelos,
-        "cartoes_vermelhos": vermelhos,
-        "penaltis": None,
     }
 
 
@@ -387,7 +389,11 @@ class SportsService:
 
     @classmethod
     def _buscar_espn(cls) -> List[Dict[str, Any]]:
-        resultados: List[Dict[str, Any]] = []
+        jogos_base = construir_jogos_acumulados()
+        por_chave: Dict[Tuple[str, str], Dict[str, Any]] = {
+            (_normalizar_clube(j["mandante"]), _normalizar_clube(j["visitante"])): j
+            for j in jogos_base
+        }
         for league in ESPN_BRASILEIRAO_LEAGUES:
             url = f"{ESPN_BASE_URL}/{league}/scoreboard"
             req = urllib.request.Request(
@@ -400,18 +406,32 @@ class SportsService:
             except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, ValueError):
                 continue
 
-            events = payload.get("events") or []
-            for ev in events:
+            for ev in payload.get("events") or []:
                 titulo = (ev.get("name") or "").lower()
-                for base in JOGOS_BRASILEIRAO_2027_R11:
-                    m_norm = _normalizar_clube(base["mandante"])
-                    v_norm = _normalizar_clube(base["visitante"])
+                for (m_norm, v_norm), base in por_chave.items():
                     if m_norm in titulo and v_norm in titulo:
-                        resultados.append(_mapear_evento_espn(ev, base))
+                        competitions = ev.get("competitions") or []
+                        comp = competitions[0] if competitions else {}
+                        competitors = comp.get("competitors") or []
+                        home = next((c for c in competitors if c.get("homeAway") == "home"), {})
+                        away = next((c for c in competitors if c.get("homeAway") == "away"), {})
+                        status_type = ((comp.get("status") or ev.get("status") or {}).get("type") or {})
+                        if status_type.get("completed"):
+                            base["status"] = "encerrado"
+                            base["encerrado"] = True
+                        elif (status_type.get("state") or "").lower() == "in":
+                            base["status"] = "ao_vivo"
+                        if str(home.get("score", "")).isdigit():
+                            base["placar_mandante"] = int(home["score"])
+                        if str(away.get("score", "")).isdigit():
+                            base["placar_visitante"] = int(away["score"])
+                        if ev.get("date"):
+                            base["data_hora"] = ev["date"]
+                            dt_brt = _parse_iso_brt(ev["date"])
+                            if dt_brt:
+                                base["data_texto"] = dt_brt.strftime("%d/%m/%Y - %H:%M")
                         break
-            if resultados:
-                break
-        return resultados
+        return jogos_base
 
     @classmethod
     def buscar_fonte_externa(cls) -> List[Dict[str, Any]]:
@@ -420,7 +440,7 @@ class SportsService:
             return jogos_espn
         if cls._cache_jogos:
             return [dict(item) for item in cls._cache_jogos]
-        return [dict(item) for item in JOGOS_BRASILEIRAO_2027_R11]
+        return construir_jogos_acumulados()
 
     @classmethod
     def _obter_jogos_sincronos(cls) -> List[Dict[str, Any]]:
@@ -434,7 +454,6 @@ class SportsService:
     def enriquecer_jogo(cls, jogo: Dict[str, Any], agora: Optional[datetime] = None) -> Dict[str, Any]:
         now = (agora or datetime.now(TZ_BRT)).astimezone(TZ_BRT)
         item = dict(jogo)
-
         mandante = item.get("mandante") or ""
         visitante = item.get("visitante") or ""
         escudo_m = _obter_escudo(mandante, item.get("escudo_mandante") or item.get("home_logo"))
@@ -446,54 +465,26 @@ class SportsService:
         item["home_logo"] = escudo_m
         item["away_logo"] = escudo_v
 
-        gols_raw = item.get("gols") or []
-        gols = [_normalizar_gol(g, mandante, visitante) for g in gols_raw if isinstance(g, dict)]
-
-        amarelos_raw = item.get("cartoes_amarelos") or []
-        vermelhos_raw = item.get("cartoes_vermelhos") or []
-        amarelos = [_normalizar_cartao(c, "amarelo") for c in amarelos_raw if isinstance(c, dict)]
-        vermelhos = [_normalizar_cartao(c, "vermelho") for c in vermelhos_raw if isinstance(c, dict)]
+        gols = [_normalizar_gol(g, mandante, visitante) for g in (item.get("gols") or []) if isinstance(g, dict)]
+        amarelos = [_normalizar_cartao(c, "amarelo") for c in (item.get("cartoes_amarelos") or []) if isinstance(c, dict)]
+        vermelhos = [_normalizar_cartao(c, "vermelho") for c in (item.get("cartoes_vermelhos") or []) if isinstance(c, dict)]
 
         status_raw = (item.get("status") or "agendado").strip().lower()
         encerrado_fonte = bool(item.get("encerrado")) or (status_raw in STATUS_ENCERRADOS_FONTE)
         inicio = _parse_iso_brt(item.get("data_hora"))
 
         if encerrado_fonte:
-            status_final = "encerrado"
-            tempo_jogo = item.get("tempo_jogo") or "Encerrado"
-            cor_hex = "#64748B"
+            status_final, tempo_jogo, cor_hex = "encerrado", item.get("tempo_jogo") or "Encerrado", "#64748B"
         elif status_raw in {"intervalo", "ht"}:
-            status_final = "ao_vivo"
-            tempo_jogo = "Intervalo em descanso"
-            cor_hex = "#EAB308"
-        elif (
-            status_raw in {
-                "ao_vivo",
-                "live",
-                "em_andamento",
-                "1t",
-                "primeiro_tempo",
-                "1h",
-                "2t",
-                "segundo_tempo",
-                "2h",
-                "acrescimos",
-                "stoppage",
-            }
-            or item.get("minuto") is not None
-            or (inicio is not None and now >= (inicio - timedelta(minutes=10)))
+            status_final, tempo_jogo, cor_hex = "ao_vivo", "Intervalo em descanso", "#EAB308"
+        elif status_raw in {"ao_vivo", "live", "em_andamento", "1t", "2t"} or item.get("minuto") is not None or (
+            inicio is not None and now >= (inicio - timedelta(minutes=10))
         ):
             status_final, tempo_jogo, cor_hex = _classificar_por_minuto_e_periodo(
-                minuto=item.get("minuto"),
-                periodo=item.get("periodo"),
-                status_raw=status_raw,
+                item.get("minuto"), item.get("periodo"), status_raw
             )
-            if item.get("tempo_jogo") and status_raw not in {"agendado", "live", "ao_vivo"}:
-                tempo_jogo = item["tempo_jogo"]
         else:
-            status_final = "agendado"
-            tempo_jogo = "Agendado"
-            cor_hex = "#38BDF8"
+            status_final, tempo_jogo, cor_hex = "agendado", "Agendado", "#38BDF8"
 
         placar_m = item.get("placar_mandante")
         placar_v = item.get("placar_visitante")
@@ -502,7 +493,6 @@ class SportsService:
             if (placar_m is not None and placar_v is not None)
             else (item.get("placar") or "vs")
         )
-
         vencedor = item.get("vencedor")
         if not vencedor and placar_m is not None and placar_v is not None and placar_m != placar_v:
             vencedor = "mandante" if placar_m > placar_v else "visitante"
@@ -519,16 +509,6 @@ class SportsService:
                 "vencedor": vencedor,
                 "gols": gols,
                 "total_gols": len(gols),
-                "artilheiros_gols": [
-                    {
-                        "jogador": g["jogador"],
-                        "time": g["time"],
-                        "minuto": g["minuto"],
-                        "periodo": g["periodo"],
-                    }
-                    for g in gols
-                    if g.get("jogador")
-                ],
                 "cartoes_amarelos": amarelos,
                 "cartoes_vermelhos": vermelhos,
                 "tem_cartoes": bool(amarelos or vermelhos),
@@ -544,20 +524,27 @@ class SportsService:
         return item
 
     @classmethod
-    def obter_brasileirao_2027(cls, aba: Optional[str] = None) -> Dict[str, Any]:
-        jogos_brutos = cls._obter_jogos_sincronos()
-        jogos = [cls.enriquecer_jogo(j) for j in jogos_brutos]
+    def obter_brasileirao_2027(
+        cls,
+        aba: Optional[str] = None,
+        rodada: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        jogos = [cls.enriquecer_jogo(j) for j in cls._obter_jogos_sincronos()]
+        if rodada is not None:
+            jogos = [j for j in jogos if j.get("rodada_numero") == rodada]
 
         aba_norm = (aba or "").strip().lower()
-        if aba_norm in {"agendado", "ao_vivo", "encerrado"}:
-            filtrados = [j for j in jogos if j["status"] == aba_norm]
-        else:
-            filtrados = jogos
+        filtrados = (
+            [j for j in jogos if j["status"] == aba_norm]
+            if aba_norm in {"agendado", "ao_vivo", "encerrado"}
+            else jogos
+        )
 
         return {
             "competicao": "Campeonato Brasileiro Série A",
             "slug": "brasileirao",
-            "rodada": "11ª Rodada",
+            "rodada": f"{rodada}ª Rodada" if rodada is not None else "1ª à 12ª Rodada",
+            "rodadas_disponiveis": sorted(RODADAS_BRASILEIRAO_2027.keys()),
             "fonte": "espn",
             "aba": aba_norm or "todos",
             "polling_segundos": cls.POLLING_SEGUNDOS,
@@ -590,8 +577,11 @@ class SportsService:
         cls._polling_task = asyncio.create_task(cls._loop_polling())
 
 
-def obter_jogos_serie_a(aba: Optional[str] = None) -> Dict[str, Any]:
-    return SportsService.obter_brasileirao_2027(aba=aba)
+def obter_jogos_serie_a(
+    aba: Optional[str] = None,
+    rodada: Optional[int] = None,
+) -> Dict[str, Any]:
+    return SportsService.obter_brasileirao_2027(aba=aba, rodada=rodada)
 
 
 def obter_jogos_serie_b(aba: Optional[str] = None) -> Dict[str, Any]:
