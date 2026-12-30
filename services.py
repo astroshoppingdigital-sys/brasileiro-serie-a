@@ -1,2039 +1,858 @@
-from datetime import datetime, timezone, timedelta
-import urllib.request
-import unicodedata
+from __future__ import annotations
+
+import asyncio
 import json
+import os
+import urllib.error
+import urllib.request
+from datetime import datetime, timedelta
+from typing import Any, Dict, List, Optional, Tuple
+from zoneinfo import ZoneInfo
 
-# Definição do fuso horário de Brasília (UTC-3)
-BRT = timezone(timedelta(hours=-3))
+TZ_BRT = ZoneInfo("America/Sao_Paulo")
 
-# URL oficial da API pública da ESPN para a Série A
-ESPN_BRASILEIRA_URL = "https://site.api.espn.com/apis/site/v2/sports/soccer/bra.1/scoreboard"
+ESPN_BASE_URL = (
+    os.getenv("ESPN_API_BASE_URL")
+    or "https://site.api.espn.com/apis/site/v2/sports/soccer"
+).rstrip("/")
 
-MAX_RODADAS = 38
-RODADA_INICIAL_FOCO = 1
-TEMPORADA_ALVO = 2027
-APENAS_AGENDADOS_SEM_JOGOS_ATIVOS = True
-
-ESCUDOS_SERIE_A_2027 = {
-    "athletico-pr": "https://i.postimg.cc/fknsRKTd/athletico-paranaense-logo-png-seeklogo-361913.png",
-    "athletico pr": "https://i.postimg.cc/fknsRKTd/athletico-paranaense-logo-png-seeklogo-361913.png",
-    "athletico paranaense": "https://i.postimg.cc/fknsRKTd/athletico-paranaense-logo-png-seeklogo-361913.png",
-    "cap": "https://i.postimg.cc/fknsRKTd/athletico-paranaense-logo-png-seeklogo-361913.png",
-    "santos": "https://i.postimg.cc/jdLnwdq2/santos-fc.png",
-    "santos fc": "https://i.postimg.cc/jdLnwdq2/santos-fc.png",
-    "santos futebol clube": "https://i.postimg.cc/jdLnwdq2/santos-fc.png",
-    "fluminense": "https://i.postimg.cc/fygGVvzP/Fluminense-FC-escudo.png",
-    "fluminense fc": "https://i.postimg.cc/fygGVvzP/Fluminense-FC-escudo.png",
-    "fluminense football club": "https://i.postimg.cc/fygGVvzP/Fluminense-FC-escudo.png",
-    "mirassol": "https://i.postimg.cc/fyh36xn6/Mirassol-Futebol-Clube-logo-(3-stars).png",
-    "mirassol fc": "https://i.postimg.cc/fyh36xn6/Mirassol-Futebol-Clube-logo-(3-stars).png",
-    "mirassol futebol clube": "https://i.postimg.cc/fyh36xn6/Mirassol-Futebol-Clube-logo-(3-stars).png",
-    "vasco": "https://i.postimg.cc/NF1Nc7y6/Gemini-Generated-Image-6066d5f7b5d85e61.png",
-    "vasco da gama": "https://i.postimg.cc/NF1Nc7y6/Gemini-Generated-Image-6066d5f7b5d85e61.png",
-    "cr vasco da gama": "https://i.postimg.cc/NF1Nc7y6/Gemini-Generated-Image-6066d5f7b5d85e61.png",
-    "corinthians": "https://i.postimg.cc/xCLGJj9W/Corinthians-logo-escudo.png",
-    "sc corinthians": "https://i.postimg.cc/xCLGJj9W/Corinthians-logo-escudo.png",
-    "sport club corinthians paulista": "https://i.postimg.cc/xCLGJj9W/Corinthians-logo-escudo.png",
-    "fortaleza": "https://i.postimg.cc/HxHDR2kH/fortaleza-esporte-clube-logo-png-seeklogo-281975.png",
-    "fortaleza ec": "https://i.postimg.cc/HxHDR2kH/fortaleza-esporte-clube-logo-png-seeklogo-281975.png",
-    "fortaleza esporte clube": "https://i.postimg.cc/HxHDR2kH/fortaleza-esporte-clube-logo-png-seeklogo-281975.png",
-    "novorizontino": "https://i.postimg.cc/g0xbPQGY/images-removebg-preview.png",
-    "gremio novorizontino": "https://i.postimg.cc/g0xbPQGY/images-removebg-preview.png",
-    "novo horizontino": "https://i.postimg.cc/g0xbPQGY/images-removebg-preview.png",
-    "coritiba": "https://i.postimg.cc/qRHbZ5RD/Gemini-Generated-Image-01898248ea932bfd.png",
-    "coritiba fc": "https://i.postimg.cc/qRHbZ5RD/Gemini-Generated-Image-01898248ea932bfd.png",
-    "coritiba foot ball club": "https://i.postimg.cc/qRHbZ5RD/Gemini-Generated-Image-01898248ea932bfd.png",
-    "vila nova": "https://i.postimg.cc/W1nM0pqJ/db07ea497d7012235c90871e9450759e.png",
-    "vila nova fc": "https://i.postimg.cc/W1nM0pqJ/db07ea497d7012235c90871e9450759e.png",
-    "vila nova futebol clube": "https://i.postimg.cc/W1nM0pqJ/db07ea497d7012235c90871e9450759e.png",
+ESPN_LEAGUES_POR_SLUG: Dict[str, List[str]] = {
+    "supercopa": [
+        s.strip()
+        for s in (os.getenv("ESPN_SUPERCOPA_LEAGUES") or "bra.super_cup,bra.1").split(",")
+        if s.strip()
+    ],
+    "recopa": [
+        s.strip()
+        for s in (os.getenv("ESPN_RECOPA_LEAGUES") or "conmebol.recopa,conmebol.libertadores").split(",")
+        if s.strip()
+    ],
+    "brasileirao": [
+        s.strip()
+        for s in (os.getenv("ESPN_BRASILEIRAO_LEAGUES") or "bra.1").split(",")
+        if s.strip()
+    ],
 }
 
-ESTADOS_VISUAL_SERIE_A = {
-    "PRE": {"cor_nome": "neutro", "cor_hex": "#64748B", "label": "Agendado"},
-    "LIVE": {"cor_nome": "verde", "cor_hex": "#16A34A", "label": "Em andamento"},
-    "INTERVALO": {"cor_nome": "amarelo", "cor_hex": "#EAB308", "label": "Intervalo em descanso"},
-    "ENCERRADO": {"cor_nome": "gelo", "cor_hex": "#E2E8F0", "label": "Partida finalizada"},
+ESCUDOS_CLUBES: Dict[str, str] = {
+    "flamengo": "https://i.postimg.cc/263CwVP2/flamengo-logo-0.png",
+    "cr flamengo": "https://i.postimg.cc/263CwVP2/flamengo-logo-0.png",
+    "clube de regatas do flamengo": "https://i.postimg.cc/263CwVP2/flamengo-logo-0.png",
+    "palmeiras": "https://i.postimg.cc/9QJMY5r8/593-5932129-se-palmeiras-hd-logo-png-escudo-png-palmeiras-(1).png",
+    "sociedade esportiva palmeiras": "https://i.postimg.cc/9QJMY5r8/593-5932129-se-palmeiras-hd-logo-png-escudo-png-palmeiras-(1).png",
+    "boca juniors": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/t9-0G0M0y3x6k1l6l7h_500x500.png",
+    "ca boca juniors": "https://ssl.gstatic.com/onebox/media/sports/logos/optimized/t9-0G0M0y3x6k1l6l7h_500x500.png",
 }
 
-JOGOS_BASE_BRASILEIRAO_2027 = [
-    # 1.ª rodada
-    {
-        "id": "bra-2027-1r-01",
-        "name": "Athletico-PR vs Santos",
-        "rodada": 1,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Athletico-PR",
-            "logo": ESCUDOS_SERIE_A_2027["athletico-pr"],
-            "score": None,
-        },
-        "away_team": {
-            "name": "Santos",
-            "logo": ESCUDOS_SERIE_A_2027["santos"],
-            "score": None,
-        },
-        "venue": "Arena da Baixada, Curitiba - PR",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": "2027-01-27T15:00:00-03:00",
-        "timestamp": int(datetime(2027, 1, 27, 15, 0, tzinfo=BRT).timestamp()),
-    },
-    {
-        "id": "bra-2027-1r-02",
-        "name": "Fluminense vs Mirassol",
-        "rodada": 1,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Fluminense",
-            "logo": ESCUDOS_SERIE_A_2027["fluminense"],
-            "score": None,
-        },
-        "away_team": {
-            "name": "Mirassol",
-            "logo": ESCUDOS_SERIE_A_2027["mirassol"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-1r-03",
-        "name": "Vasco vs Corinthians",
-        "rodada": 1,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Vasco da Gama",
-            "logo": ESCUDOS_SERIE_A_2027["vasco da gama"],
-            "score": None,
-        },
-        "away_team": {
-            "name": "Corinthians",
-            "logo": ESCUDOS_SERIE_A_2027["corinthians"],
-            "score": None,
-        },
-        "venue": "São Januário, Rio de Janeiro - RJ",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-1r-04",
-        "name": "Palmeiras vs Fortaleza",
-        "rodada": 1,
-        "temporada": 2027,
-        "home_team": {"name": "Palmeiras", "logo": "", "score": None},
-        "away_team": {
-            "name": "Fortaleza",
-            "logo": ESCUDOS_SERIE_A_2027["fortaleza"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-1r-05",
-        "name": "São Paulo vs Bahia",
-        "rodada": 1,
-        "temporada": 2027,
-        "home_team": {"name": "São Paulo", "logo": "", "score": None},
-        "away_team": {"name": "Bahia", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-1r-06",
-        "name": "Novorizontino vs Coritiba",
-        "rodada": 1,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Novorizontino",
-            "logo": ESCUDOS_SERIE_A_2027["novorizontino"],
-            "score": None,
-        },
-        "away_team": {
-            "name": "Coritiba",
-            "logo": ESCUDOS_SERIE_A_2027["coritiba"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-1r-07",
-        "name": "Atlético-MG vs Juventude",
-        "rodada": 1,
-        "temporada": 2027,
-        "home_team": {"name": "Atlético-MG", "logo": "", "score": None},
-        "away_team": {"name": "Juventude", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-1r-08",
-        "name": "Grêmio vs Red Bull Bragantino",
-        "rodada": 1,
-        "temporada": 2027,
-        "home_team": {"name": "Grêmio", "logo": "", "score": None},
-        "away_team": {"name": "Red Bull Bragantino", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-1r-09",
-        "name": "Vitória vs Cruzeiro",
-        "rodada": 1,
-        "temporada": 2027,
-        "home_team": {"name": "Vitória", "logo": "", "score": None},
-        "away_team": {"name": "Cruzeiro", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-1r-10",
-        "name": "Vila Nova vs Flamengo",
-        "rodada": 1,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Vila Nova",
-            "logo": ESCUDOS_SERIE_A_2027["vila nova"],
-            "score": None,
-        },
-        "away_team": {"name": "Flamengo", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    # 2.ª rodada
-    {
-        "id": "bra-2027-2r-01",
-        "name": "Flamengo vs Athletico-PR",
-        "rodada": 2,
-        "temporada": 2027,
-        "home_team": {"name": "Flamengo", "logo": "", "score": None},
-        "away_team": {
-            "name": "Athletico-PR",
-            "logo": ESCUDOS_SERIE_A_2027["athletico-pr"],
-            "score": None,
-        },
-        "venue": "Maracanã, Rio de Janeiro - RJ",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-2r-02",
-        "name": "Red Bull Bragantino vs Vitória",
-        "rodada": 2,
-        "temporada": 2027,
-        "home_team": {"name": "Red Bull Bragantino", "logo": "", "score": None},
-        "away_team": {"name": "Vitória", "logo": "", "score": None},
-        "venue": "Estádio Nabi Abi Chedid, Bragança Paulista - SP",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-2r-03",
-        "name": "Corinthians vs Fluminense",
-        "rodada": 2,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Corinthians",
-            "logo": ESCUDOS_SERIE_A_2027["corinthians"],
-            "score": None,
-        },
-        "away_team": {
-            "name": "Fluminense",
-            "logo": ESCUDOS_SERIE_A_2027["fluminense"],
-            "score": None,
-        },
-        "venue": "Neo Química Arena, São Paulo - SP",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-2r-04",
-        "name": "Santos vs Atlético-MG",
-        "rodada": 2,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Santos",
-            "logo": ESCUDOS_SERIE_A_2027["santos"],
-            "score": None,
-        },
-        "away_team": {"name": "Atlético-MG", "logo": "", "score": None},
-        "venue": "Vila Belmiro, Santos - SP",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-2r-05",
-        "name": "Mirassol vs Grêmio",
-        "rodada": 2,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Mirassol",
-            "logo": ESCUDOS_SERIE_A_2027["mirassol"],
-            "score": None,
-        },
-        "away_team": {"name": "Grêmio", "logo": "", "score": None},
-        "venue": "Estádio Municipal José Maria de Campos Maia, Mirassol - SP",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-2r-06",
-        "name": "Cruzeiro vs Palmeiras",
-        "rodada": 2,
-        "temporada": 2027,
-        "home_team": {"name": "Cruzeiro", "logo": "", "score": None},
-        "away_team": {"name": "Palmeiras", "logo": "", "score": None},
-        "venue": "Mineirão, Belo Horizonte - MG",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-2r-07",
-        "name": "Juventude vs São Paulo",
-        "rodada": 2,
-        "temporada": 2027,
-        "home_team": {"name": "Juventude", "logo": "", "score": None},
-        "away_team": {"name": "São Paulo", "logo": "", "score": None},
-        "venue": "Estádio Alfredo Jaconi, Caxias do Sul - RS",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-2r-08",
-        "name": "Coritiba vs Vasco",
-        "rodada": 2,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Coritiba",
-            "logo": ESCUDOS_SERIE_A_2027["coritiba"],
-            "score": None,
-        },
-        "away_team": {
-            "name": "Vasco da Gama",
-            "logo": ESCUDOS_SERIE_A_2027["vasco da gama"],
-            "score": None,
-        },
-        "venue": "Estádio Couto Pereira, Curitiba - PR",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-2r-09",
-        "name": "Bahia vs Novorizontino",
-        "rodada": 2,
-        "temporada": 2027,
-        "home_team": {"name": "Bahia", "logo": "", "score": None},
-        "away_team": {
-            "name": "Novorizontino",
-            "logo": ESCUDOS_SERIE_A_2027["novorizontino"],
-            "score": None,
-        },
-        "venue": "Arena Fonte Nova, Salvador - BA",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-2r-10",
-        "name": "Fortaleza vs Vila Nova",
-        "rodada": 2,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Fortaleza",
-            "logo": ESCUDOS_SERIE_A_2027["fortaleza"],
-            "score": None,
-        },
-        "away_team": {
-            "name": "Vila Nova",
-            "logo": ESCUDOS_SERIE_A_2027["vila nova"],
-            "score": None,
-        },
-        "venue": "Arena Castelão, Fortaleza - CE",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    # 3.ª rodada (data-base de referência: 10 ou 11/02/2027, aguardando desmembramento)
-    {
-        "id": "bra-2027-3r-01",
-        "name": "Fluminense vs Bahia",
-        "rodada": 3,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Fluminense",
-            "logo": ESCUDOS_SERIE_A_2027["fluminense"],
-            "score": None,
-        },
-        "away_team": {"name": "Bahia", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-3r-02",
-        "name": "Red Bull Bragantino vs Mirassol",
-        "rodada": 3,
-        "temporada": 2027,
-        "home_team": {"name": "Red Bull Bragantino", "logo": "", "score": None},
-        "away_team": {
-            "name": "Mirassol",
-            "logo": ESCUDOS_SERIE_A_2027["mirassol"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-3r-03",
-        "name": "Palmeiras vs Vasco",
-        "rodada": 3,
-        "temporada": 2027,
-        "home_team": {"name": "Palmeiras", "logo": "", "score": None},
-        "away_team": {
-            "name": "Vasco da Gama",
-            "logo": ESCUDOS_SERIE_A_2027["vasco da gama"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-3r-04",
-        "name": "São Paulo vs Cruzeiro",
-        "rodada": 3,
-        "temporada": 2027,
-        "home_team": {"name": "São Paulo", "logo": "", "score": None},
-        "away_team": {"name": "Cruzeiro", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-3r-05",
-        "name": "Novorizontino vs Santos",
-        "rodada": 3,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Novorizontino",
-            "logo": ESCUDOS_SERIE_A_2027["novorizontino"],
-            "score": None,
-        },
-        "away_team": {
-            "name": "Santos",
-            "logo": ESCUDOS_SERIE_A_2027["santos"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-3r-06",
-        "name": "Atlético-MG vs Corinthians",
-        "rodada": 3,
-        "temporada": 2027,
-        "home_team": {"name": "Atlético-MG", "logo": "", "score": None},
-        "away_team": {
-            "name": "Corinthians",
-            "logo": ESCUDOS_SERIE_A_2027["corinthians"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-3r-07",
-        "name": "Grêmio vs Flamengo",
-        "rodada": 3,
-        "temporada": 2027,
-        "home_team": {"name": "Grêmio", "logo": "", "score": None},
-        "away_team": {"name": "Flamengo", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-3r-08",
-        "name": "Athletico-PR vs Juventude",
-        "rodada": 3,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Athletico-PR",
-            "logo": ESCUDOS_SERIE_A_2027["athletico-pr"],
-            "score": None,
-        },
-        "away_team": {"name": "Juventude", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-3r-09",
-        "name": "Vitória vs Vila Nova",
-        "rodada": 3,
-        "temporada": 2027,
-        "home_team": {"name": "Vitória", "logo": "", "score": None},
-        "away_team": {
-            "name": "Vila Nova",
-            "logo": ESCUDOS_SERIE_A_2027["vila nova"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-3r-10",
-        "name": "Fortaleza vs Coritiba",
-        "rodada": 3,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Fortaleza",
-            "logo": ESCUDOS_SERIE_A_2027["fortaleza"],
-            "score": None,
-        },
-        "away_team": {
-            "name": "Coritiba",
-            "logo": ESCUDOS_SERIE_A_2027["coritiba"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    # 4.ª rodada completa (referência: 17 ou 18/02/2027, aguardando desmembramento)
-    {
-        "id": "bra-2027-4r-01",
-        "name": "Flamengo vs Fortaleza",
-        "rodada": 4,
-        "temporada": 2027,
-        "home_team": {"name": "Flamengo", "logo": "", "score": None},
-        "away_team": {
-            "name": "Fortaleza",
-            "logo": ESCUDOS_SERIE_A_2027["fortaleza"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-4r-02",
-        "name": "Vasco vs Novorizontino",
-        "rodada": 4,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Vasco da Gama",
-            "logo": ESCUDOS_SERIE_A_2027["vasco da gama"],
-            "score": None,
-        },
-        "away_team": {
-            "name": "Novorizontino",
-            "logo": ESCUDOS_SERIE_A_2027["novorizontino"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-4r-03",
-        "name": "Corinthians vs Red Bull Bragantino",
-        "rodada": 4,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Corinthians",
-            "logo": ESCUDOS_SERIE_A_2027["corinthians"],
-            "score": None,
-        },
-        "away_team": {"name": "Red Bull Bragantino", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-4r-04",
-        "name": "Santos vs Vitória",
-        "rodada": 4,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Santos",
-            "logo": ESCUDOS_SERIE_A_2027["santos"],
-            "score": None,
-        },
-        "away_team": {"name": "Vitória", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-4r-05",
-        "name": "Mirassol vs São Paulo",
-        "rodada": 4,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Mirassol Futebol Clube",
-            "logo": ESCUDOS_SERIE_A_2027["mirassol"],
-            "score": None,
-        },
-        "away_team": {"name": "São Paulo Futebol Clube", "logo": "", "score": None},
-        "venue": "Estádio Municipal José Maria de Campos Maia, Mirassol - SP",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-4r-06",
-        "name": "Cruzeiro vs Fluminense",
-        "rodada": 4,
-        "temporada": 2027,
-        "home_team": {"name": "Cruzeiro Esporte Clube", "logo": "", "score": None},
-        "away_team": {
-            "name": "Fluminense Football Club",
-            "logo": ESCUDOS_SERIE_A_2027["fluminense"],
-            "score": None,
-        },
-        "venue": "Mineirão, Belo Horizonte - MG",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-4r-07",
-        "name": "Juventude vs Palmeiras",
-        "rodada": 4,
-        "temporada": 2027,
-        "home_team": {"name": "Esporte Clube Juventude", "logo": "", "score": None},
-        "away_team": {"name": "Sociedade Esportiva Palmeiras", "logo": "", "score": None},
-        "venue": "Estádio Alfredo Jaconi, Caxias do Sul - RS",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-4r-08",
-        "name": "Coritiba vs Grêmio",
-        "rodada": 4,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Coritiba Foot Ball Club",
-            "logo": ESCUDOS_SERIE_A_2027["coritiba"],
-            "score": None,
-        },
-        "away_team": {"name": "Grêmio Foot-Ball Porto Alegrense", "logo": "", "score": None},
-        "venue": "Estádio Major Antônio Couto Pereira, Curitiba - PR",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-4r-09",
-        "name": "Bahia vs Atlético-MG",
-        "rodada": 4,
-        "temporada": 2027,
-        "home_team": {"name": "Esporte Clube Bahia", "logo": "", "score": None},
-        "away_team": {"name": "Clube Atlético Mineiro", "logo": "", "score": None},
-        "venue": "Arena Fonte Nova, Salvador - BA",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-4r-10",
-        "name": "Vila Nova vs Athletico-PR",
-        "rodada": 4,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Vila Nova",
-            "logo": ESCUDOS_SERIE_A_2027["vila nova"],
-            "score": None,
-        },
-        "away_team": {
-            "name": "Athletico-PR",
-            "logo": ESCUDOS_SERIE_A_2027["athletico-pr"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    # 5.ª rodada completa (referência: 10 ou 11/03/2027, aguardando desmembramento)
-    {
-        "id": "bra-2027-5r-01",
-        "name": "Fluminense vs Grêmio",
-        "rodada": 5,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Fluminense",
-            "logo": ESCUDOS_SERIE_A_2027["fluminense"],
-            "score": None,
-        },
-        "away_team": {"name": "Grêmio", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-5r-02",
-        "name": "Vasco vs Flamengo",
-        "rodada": 5,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Vasco da Gama",
-            "logo": ESCUDOS_SERIE_A_2027["vasco da gama"],
-            "score": None,
-        },
-        "away_team": {"name": "Flamengo", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-5r-03",
-        "name": "Palmeiras vs Mirassol",
-        "rodada": 5,
-        "temporada": 2027,
-        "home_team": {"name": "Palmeiras", "logo": "", "score": None},
-        "away_team": {
-            "name": "Mirassol",
-            "logo": ESCUDOS_SERIE_A_2027["mirassol"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-5r-04",
-        "name": "São Paulo vs Corinthians",
-        "rodada": 5,
-        "temporada": 2027,
-        "home_team": {"name": "São Paulo", "logo": "", "score": None},
-        "away_team": {
-            "name": "Corinthians",
-            "logo": ESCUDOS_SERIE_A_2027["corinthians"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-5r-05",
-        "name": "Novorizontino vs Red Bull Bragantino",
-        "rodada": 5,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Novorizontino",
-            "logo": ESCUDOS_SERIE_A_2027["novorizontino"],
-            "score": None,
-        },
-        "away_team": {"name": "Red Bull Bragantino", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-5r-06",
-        "name": "Atlético-MG vs Cruzeiro",
-        "rodada": 5,
-        "temporada": 2027,
-        "home_team": {"name": "Atlético-MG", "logo": "", "score": None},
-        "away_team": {"name": "Cruzeiro", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-5r-07",
-        "name": "Juventude vs Vila Nova",
-        "rodada": 5,
-        "temporada": 2027,
-        "home_team": {"name": "Juventude", "logo": "", "score": None},
-        "away_team": {
-            "name": "Vila Nova",
-            "logo": ESCUDOS_SERIE_A_2027["vila nova"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-5r-08",
-        "name": "Athletico-PR vs Coritiba",
-        "rodada": 5,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Athletico-PR",
-            "logo": ESCUDOS_SERIE_A_2027["athletico-pr"],
-            "score": None,
-        },
-        "away_team": {
-            "name": "Coritiba",
-            "logo": ESCUDOS_SERIE_A_2027["coritiba"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-5r-09",
-        "name": "Bahia vs Vitória",
-        "rodada": 5,
-        "temporada": 2027,
-        "home_team": {"name": "Bahia", "logo": "", "score": None},
-        "away_team": {"name": "Vitória", "logo": "", "score": None},
-        "venue": "Arena Fonte Nova, Salvador - BA",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-5r-10",
-        "name": "Fortaleza vs Santos",
-        "rodada": 5,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Fortaleza",
-            "logo": ESCUDOS_SERIE_A_2027["fortaleza"],
-            "score": None,
-        },
-        "away_team": {
-            "name": "Santos",
-            "logo": ESCUDOS_SERIE_A_2027["santos"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    # 6.ª rodada completa (aguardando desmembramento oficial da CBF)
-    {
-        "id": "bra-2027-6r-01",
-        "name": "Flamengo vs Juventude",
-        "rodada": 6,
-        "temporada": 2027,
-        "home_team": {"name": "Flamengo", "logo": "", "score": None},
-        "away_team": {"name": "Juventude", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-6r-02",
-        "name": "Red Bull Bragantino vs Coritiba",
-        "rodada": 6,
-        "temporada": 2027,
-        "home_team": {"name": "Red Bull Bragantino", "logo": "", "score": None},
-        "away_team": {
-            "name": "Coritiba",
-            "logo": ESCUDOS_SERIE_A_2027["coritiba"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-6r-03",
-        "name": "Corinthians vs Novorizontino",
-        "rodada": 6,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Corinthians",
-            "logo": ESCUDOS_SERIE_A_2027["corinthians"],
-            "score": None,
-        },
-        "away_team": {
-            "name": "Novorizontino",
-            "logo": ESCUDOS_SERIE_A_2027["novorizontino"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-6r-04",
-        "name": "Santos vs Palmeiras",
-        "rodada": 6,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Santos",
-            "logo": ESCUDOS_SERIE_A_2027["santos"],
-            "score": None,
-        },
-        "away_team": {"name": "Palmeiras", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-6r-05",
-        "name": "Mirassol vs Fortaleza",
-        "rodada": 6,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Mirassol",
-            "logo": ESCUDOS_SERIE_A_2027["mirassol"],
-            "score": None,
-        },
-        "away_team": {
-            "name": "Fortaleza",
-            "logo": ESCUDOS_SERIE_A_2027["fortaleza"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-6r-06",
-        "name": "Cruzeiro vs Bahia",
-        "rodada": 6,
-        "temporada": 2027,
-        "home_team": {"name": "Cruzeiro", "logo": "", "score": None},
-        "away_team": {"name": "Bahia", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-6r-07",
-        "name": "Grêmio vs Atlético-MG",
-        "rodada": 6,
-        "temporada": 2027,
-        "home_team": {"name": "Grêmio", "logo": "", "score": None},
-        "away_team": {"name": "Atlético-MG", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-6r-08",
-        "name": "Athletico-PR vs Fluminense",
-        "rodada": 6,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Athletico-PR",
-            "logo": ESCUDOS_SERIE_A_2027["athletico-pr"],
-            "score": None,
-        },
-        "away_team": {
-            "name": "Fluminense",
-            "logo": ESCUDOS_SERIE_A_2027["fluminense"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-6r-09",
-        "name": "Vitória vs São Paulo",
-        "rodada": 6,
-        "temporada": 2027,
-        "home_team": {"name": "Vitória", "logo": "", "score": None},
-        "away_team": {"name": "São Paulo", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-6r-10",
-        "name": "Vila Nova vs Vasco",
-        "rodada": 6,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Vila Nova",
-            "logo": ESCUDOS_SERIE_A_2027["vila nova"],
-            "score": None,
-        },
-        "away_team": {
-            "name": "Vasco da Gama",
-            "logo": ESCUDOS_SERIE_A_2027["vasco da gama"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    # 7.ª rodada completa (previsão base: 20 e 21/03/2027, aguardando desmembramento da CBF)
-    {
-        "id": "bra-2027-7r-01",
-        "name": "Fluminense vs Vila Nova",
-        "rodada": 7,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Fluminense",
-            "logo": ESCUDOS_SERIE_A_2027["fluminense"],
-            "score": None,
-        },
-        "away_team": {
-            "name": "Vila Nova",
-            "logo": ESCUDOS_SERIE_A_2027["vila nova"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-7r-02",
-        "name": "Vasco vs Athletico-PR",
-        "rodada": 7,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Vasco da Gama",
-            "logo": ESCUDOS_SERIE_A_2027["vasco da gama"],
-            "score": None,
-        },
-        "away_team": {
-            "name": "Athletico-PR",
-            "logo": ESCUDOS_SERIE_A_2027["athletico-pr"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-7r-03",
-        "name": "Palmeiras vs Flamengo",
-        "rodada": 7,
-        "temporada": 2027,
-        "home_team": {"name": "Palmeiras", "logo": "", "score": None},
-        "away_team": {"name": "Flamengo", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-7r-04",
-        "name": "São Paulo vs Grêmio",
-        "rodada": 7,
-        "temporada": 2027,
-        "home_team": {"name": "São Paulo", "logo": "", "score": None},
-        "away_team": {"name": "Grêmio", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-7r-05",
-        "name": "Novorizontino vs Vitória",
-        "rodada": 7,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Novorizontino",
-            "logo": ESCUDOS_SERIE_A_2027["novorizontino"],
-            "score": None,
-        },
-        "away_team": {"name": "Vitória", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-7r-06",
-        "name": "Atlético-MG vs Red Bull Bragantino",
-        "rodada": 7,
-        "temporada": 2027,
-        "home_team": {"name": "Atlético-MG", "logo": "", "score": None},
-        "away_team": {"name": "Red Bull Bragantino", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-7r-07",
-        "name": "Juventude vs Cruzeiro",
-        "rodada": 7,
-        "temporada": 2027,
-        "home_team": {"name": "Juventude", "logo": "", "score": None},
-        "away_team": {"name": "Cruzeiro", "logo": "", "score": None},
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-7r-08",
-        "name": "Coritiba vs Mirassol",
-        "rodada": 7,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Coritiba",
-            "logo": ESCUDOS_SERIE_A_2027["coritiba"],
-            "score": None,
-        },
-        "away_team": {
-            "name": "Mirassol",
-            "logo": ESCUDOS_SERIE_A_2027["mirassol"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-7r-09",
-        "name": "Bahia vs Santos",
-        "rodada": 7,
-        "temporada": 2027,
-        "home_team": {"name": "Bahia", "logo": "", "score": None},
-        "away_team": {
-            "name": "Santos",
-            "logo": ESCUDOS_SERIE_A_2027["santos"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
-    },
-    {
-        "id": "bra-2027-7r-10",
-        "name": "Fortaleza vs Corinthians",
-        "rodada": 7,
-        "temporada": 2027,
-        "home_team": {
-            "name": "Fortaleza",
-            "logo": ESCUDOS_SERIE_A_2027["fortaleza"],
-            "score": None,
-        },
-        "away_team": {
-            "name": "Corinthians",
-            "logo": ESCUDOS_SERIE_A_2027["corinthians"],
-            "score": None,
-        },
-        "venue": "A definir",
-        "status": "PRE",
-        "status_text": "Agendado",
-        "clock": None,
-        "goals": [],
-        "last_goal": None,
-        "last_goal_scorer": None,
-        "date": None,
-        "timestamp": 0,
+ESTADIOS_MANDANTES: Dict[str, str] = {
+    "fluminense": "Maracanã, Rio de Janeiro - RJ",
+    "red bull bragantino": "Estádio Nabi Abi Chedid, Bragança Paulista - SP",
+    "corinthians": "Neo Química Arena, São Paulo - SP",
+    "santos": "Vila Belmiro, Santos - SP",
+    "mirassol": "Estádio José Maria de Campos Maia, Mirassol - SP",
+    "cruzeiro": "Mineirão, Belo Horizonte - MG",
+    "grêmio": "Arena do Grêmio, Porto Alegre - RS",
+    "athletico-pr": "Ligga Arena, Curitiba - PR",
+    "vitória": "Barradão, Salvador - BA",
+    "vila nova": "Estádio Serra Dourada, Goiânia - GO",
+    "flamengo": "Arena Elo Mané Garrincha, Brasília - DF",
+    "palmeiras": "Nubank Parque, São Paulo - SP",
+    "boca juniors": "La Bombonera, Buenos Aires",
+}
+
+JOGOS_SUPERCOPA_2027: List[Dict[str, Any]] = [
+    {
+        "id": "supercopa-2027-final",
+        "name": "Flamengo vs Palmeiras",
+        "competicao": "Supercopa Rei",
+        "fase": "Final",
+        "status_fase": "confirmada",
+        "rodada": "Final",
+        "permite_prorrogacao": True,
+        "permite_penaltis": True,
+        "data_hora": "2027-01-24T16:00:00-03:00",
+        "data_texto": "24/01/2027 - 16:00",
+        "estadio": "Arena Elo Mané Garrincha, Brasília - DF",
+        "mandante": "Flamengo",
+        "visitante": "Palmeiras",
+        "placar_mandante": None,
+        "placar_visitante": None,
+        "placar": "vs",
+        "minuto": None,
+        "periodo": None,
+        "status": "agendado",
+        "encerrado": False,
+        "teve_prorrogacao": False,
+        "foi_para_penaltis": False,
+        "gols": [],
+        "cartoes_amarelos": [],
+        "cartoes_vermelhos": [],
+        "penaltis": None,
     },
 ]
 
+JOGOS_RECOPA_2027: List[Dict[str, Any]] = [
+    {
+        "id": "recopa-2027-ida",
+        "name": "Boca Juniors vs Palmeiras",
+        "competicao": "Recopa Sul-Americana",
+        "fase": "Ida",
+        "status_fase": "confirmada",
+        "rodada": "Ida",
+        "permite_prorrogacao": True,
+        "permite_penaltis": False,
+        "data_hora": "2027-02-18T21:30:00-03:00",
+        "data_texto": "18/02/2027 - 21:30",
+        "estadio": "La Bombonera, Buenos Aires",
+        "mandante": "Boca Juniors",
+        "visitante": "Palmeiras",
+        "placar_mandante": None,
+        "placar_visitante": None,
+        "placar": "vs",
+        "minuto": None,
+        "periodo": None,
+        "status": "agendado",
+        "encerrado": False,
+        "teve_prorrogacao": False,
+        "foi_para_penaltis": False,
+        "gols": [],
+        "cartoes_amarelos": [],
+        "cartoes_vermelhos": [],
+        "penaltis": None,
+    },
+    {
+        "id": "recopa-2027-volta",
+        "name": "Palmeiras vs Boca Juniors",
+        "competicao": "Recopa Sul-Americana",
+        "fase": "Volta",
+        "status_fase": "confirmada",
+        "rodada": "Volta",
+        "permite_prorrogacao": True,
+        "permite_penaltis": True,
+        "data_hora": "2027-02-25T21:30:00-03:00",
+        "data_texto": "25/02/2027 - 21:30",
+        "estadio": "Nubank Parque, São Paulo - SP",
+        "mandante": "Palmeiras",
+        "visitante": "Boca Juniors",
+        "placar_mandante": None,
+        "placar_visitante": None,
+        "placar": "vs",
+        "minuto": None,
+        "periodo": None,
+        "status": "agendado",
+        "encerrado": False,
+        "teve_prorrogacao": False,
+        "foi_para_penaltis": False,
+        "gols": [],
+        "cartoes_amarelos": [],
+        "cartoes_vermelhos": [],
+        "penaltis": None,
+    },
+]
 
-def fetch_espn_data(url):
-    """Busca dados atualizados da API da ESPN sem cache."""
-    try:
-        req = urllib.request.Request(
-            url,
-            headers={
-                "User-Agent": "Mozilla/5.0",
-                "Cache-Control": "no-cache",
-                "Pragma": "no-cache",
-            },
-        )
-        with urllib.request.urlopen(req, timeout=10) as response:
-            if response.status == 200:
-                return json.loads(response.read().decode("utf-8"))
-    except Exception as e:
-        print(f"Erro na requisição para {url}: {e}")
-    return {}
+_CONFRONTOS_BRASILEIRAO_R8: List[Tuple[str, str]] = [
+    ("Fluminense", "Atlético-MG"),
+    ("Red Bull Bragantino", "São Paulo"),
+    ("Corinthians", "Coritiba"),
+    ("Santos", "Flamengo"),
+    ("Mirassol", "Bahia"),
+    ("Cruzeiro", "Vasco da Gama"),
+    ("Grêmio", "Fortaleza"),
+    ("Athletico-PR", "Novorizontino"),
+    ("Vitória", "Juventude"),
+    ("Vila Nova", "Palmeiras"),
+]
 
-
-def _normalizar_texto(txt):
-    """Remove acentos e padroniza nomes de times para evitar duplicados."""
-    if not txt:
-        return ""
-    nfkd = unicodedata.normalize("NFKD", str(txt).lower().strip())
-    limpo = "".join(c for c in nfkd if not unicodedata.combining(c))
-    aliases = {
-        "athletico paranaense": "athletico-pr",
-        "athletico pr": "athletico-pr",
-        "cap": "athletico-pr",
-        "ec vitoria": "vitoria",
-        "vasco": "vasco da gama",
-        "cr vasco da gama": "vasco da gama",
-        "bragantino": "red bull bragantino",
-        "santos fc": "santos",
-        "santos futebol clube": "santos",
-        "fluminense fc": "fluminense",
-        "fluminense football club": "fluminense",
-        "mirassol fc": "mirassol",
-        "mirassol futebol clube": "mirassol",
-        "sc corinthians": "corinthians",
-        "sport club corinthians paulista": "corinthians",
-        "fortaleza ec": "fortaleza",
-        "fortaleza esporte clube": "fortaleza",
-        "gremio novorizontino": "novorizontino",
-        "novo horizontino": "novorizontino",
-        "coritiba fc": "coritiba",
-        "coritiba foot ball club": "coritiba",
-        "vila nova fc": "vila nova",
-        "vila nova futebol clube": "vila nova",
+JOGOS_BRASILEIRAO_2027_R8: List[Dict[str, Any]] = [
+    {
+        "id": f"brasileirao-2027-r8-{idx + 1}",
+        "name": f"{mandante} vs {visitante}",
+        "competicao": "Campeonato Brasileiro Série A",
+        "fase": "Pontos Corridos",
+        "status_fase": "horario_a_confirmar",
+        "rodada": "8ª Rodada",
+        "permite_prorrogacao": False,
+        "permite_penaltis": False,
+        "data_hora": None,
+        "data_texto": "A confirmar",
+        "estadio": ESTADIOS_MANDANTES.get(mandante.strip().lower(), ""),
+        "mandante": mandante,
+        "visitante": visitante,
+        "placar_mandante": None,
+        "placar_visitante": None,
+        "placar": "vs",
+        "minuto": None,
+        "periodo": None,
+        "status": "agendado",
+        "encerrado": False,
+        "teve_prorrogacao": False,
+        "foi_para_penaltis": False,
+        "gols": [],
+        "cartoes_amarelos": [],
+        "cartoes_vermelhos": [],
+        "penaltis": None,
     }
-    return aliases.get(limpo, limpo)
+    for idx, (mandante, visitante) in enumerate(_CONFRONTOS_BRASILEIRAO_R8)
+]
+
+ALIAS_COMPETICOES: Dict[str, str] = {
+    "supercopa": "supercopa",
+    "supercopa-rei": "supercopa",
+    "supercopa-do-brasil": "supercopa",
+    "supercopa-2027": "supercopa",
+    "recopa": "recopa",
+    "recopa-sul-americana": "recopa",
+    "recopa-2027": "recopa",
+    "brasileirao": "brasileirao",
+    "brasileirao-2027": "brasileirao",
+    "serie-a": "brasileirao",
+    "serie-a-2027": "brasileirao",
+}
+
+NOMES_COMPETICOES: Dict[str, str] = {
+    "supercopa": "Supercopa Rei",
+    "recopa": "Recopa Sul-Americana",
+    "brasileirao": "Campeonato Brasileiro Série A",
+}
+
+STATUS_ENCERRADOS_FONTE = {
+    "encerrado",
+    "finalizado",
+    "ft",
+    "aet",
+    "pen",
+    "encerrado_prorrogacao",
+    "encerrado_penaltis",
+    "status_final",
+    "status_full_time",
+    "status_final_pen",
+    "status_final_aet",
+}
 
 
-def _resolver_escudo_serie_a(nome, fallback=""):
-    chave = _normalizar_texto(nome)
-    if chave in ESCUDOS_SERIE_A_2027:
-        return ESCUDOS_SERIE_A_2027[chave]
-    return fallback or ""
+def _normalizar_clube(nome: Optional[str]) -> str:
+    return (nome or "").strip().lower()
 
 
-def _parse_iso_brt(date_str):
-    if not date_str:
+def _obter_escudo(nome: Optional[str], fallback_espn: Optional[str] = None) -> Optional[str]:
+    chave = _normalizar_clube(nome)
+    if chave in ESCUDOS_CLUBES:
+        return ESCUDOS_CLUBES[chave]
+    return fallback_espn
+
+
+def _obter_estadio_mandante(mandante: Optional[str], fallback: Optional[str] = None) -> Optional[str]:
+    chave = _normalizar_clube(mandante)
+    if chave in ESTADIOS_MANDANTES:
+        return ESTADIOS_MANDANTES[chave]
+    return fallback
+
+
+def _parse_iso_brt(valor: Optional[str]) -> Optional[datetime]:
+    if not valor:
         return None
+    texto = valor.replace("Z", "+00:00")
+    dt = datetime.fromisoformat(texto)
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=TZ_BRT)
+    return dt.astimezone(TZ_BRT)
+
+
+def _extrair_minuto_base(minuto: Any) -> Tuple[Optional[int], bool, str]:
+    if minuto is None:
+        return (None, False, "")
+    texto = str(minuto).strip()
+    if not texto:
+        return (None, False, "")
+    tem_acrescimo = "+" in texto
+    base_str = texto.split("+")[0].replace("'", "").strip()
     try:
-        return datetime.fromisoformat(str(date_str).replace("Z", "+00:00")).astimezone(BRT)
-    except Exception:
+        return (int(base_str), tem_acrescimo, texto)
+    except ValueError:
+        return (None, tem_acrescimo, texto)
+
+
+def _classificar_por_minuto_e_periodo(
+    minuto: Any,
+    periodo: Optional[str],
+    status_raw: str,
+) -> Tuple[str, str, str, bool, bool]:
+    p = (periodo or status_raw or "").strip().lower()
+    min_num, tem_acrescimo, texto_min = _extrair_minuto_base(minuto)
+
+    if p in {"penaltis", "penalties", "shootout", "status_shootout"}:
+        rotulo = f"Pênaltis ({texto_min})" if texto_min else "Disputa de pênaltis"
+        return ("ao_vivo", rotulo, "#EAB308", False, True)
+
+    if p in {"intervalo", "ht", "status_halftime"}:
+        return ("ao_vivo", "Intervalo em descanso", "#EAB308", False, False)
+
+    if p in {"prorrogacao", "extra_time", "et", "et1", "et2"}:
+        if min_num is not None:
+            if min_num <= 105:
+                rotulo = "Acréscimos 1ºT Prorr." if tem_acrescimo else "1º Tempo Prorr."
+            else:
+                rotulo = "Acréscimos 2ºT Prorr." if tem_acrescimo else "2º Tempo Prorr."
+        else:
+            rotulo = "Acréscimos Prorr." if tem_acrescimo else "Prorrogação"
+        return ("ao_vivo", rotulo, "#16A34A", True, False)
+
+    if p in {"1t", "primeiro_tempo", "1h"}:
+        if min_num is not None and min_num > 45:
+            return ("ao_vivo", "Acréscimos 1ºT", "#16A34A", False, False)
+        rotulo = "Acréscimos 1ºT" if tem_acrescimo else "1º Tempo"
+        return ("ao_vivo", rotulo, "#16A34A", False, False)
+
+    if p in {"2t", "segundo_tempo", "2h"}:
+        if min_num is not None and min_num > 90:
+            return ("ao_vivo", "Acréscimos 2ºT", "#16A34A", False, False)
+        rotulo = "Acréscimos 2ºT" if tem_acrescimo else "2º Tempo"
+        return ("ao_vivo", rotulo, "#16A34A", False, False)
+
+    if min_num is not None:
+        if min_num <= 45:
+            rotulo = "Acréscimos 1ºT" if tem_acrescimo else "1º Tempo"
+            return ("ao_vivo", rotulo, "#16A34A", False, False)
+        if min_num <= 90:
+            rotulo = "Acréscimos 2ºT" if tem_acrescimo else "2º Tempo"
+            return ("ao_vivo", rotulo, "#16A34A", False, False)
+        if min_num <= 120:
+            rotulo = "Acréscimos Prorr." if tem_acrescimo else "Prorrogação"
+            return ("ao_vivo", rotulo, "#16A34A", True, False)
+        return ("ao_vivo", "Pênaltis", "#EAB308", False, True)
+
+    if p in {"acrescimos", "stoppage"}:
+        return ("ao_vivo", "Nos acréscimos", "#16A34A", False, False)
+
+    return ("ao_vivo", "Em andamento", "#16A34A", False, False)
+
+
+def _normalizar_gol(gol: Dict[str, Any], mandante: str, visitante: str) -> Dict[str, Any]:
+    jogador = (
+        gol.get("jogador")
+        or gol.get("autor")
+        or gol.get("player")
+        or gol.get("scorer")
+        or ""
+    )
+    time_raw = gol.get("time") or gol.get("clube") or gol.get("team") or ""
+    lado = gol.get("lado")
+    if not lado and time_raw:
+        t_norm = _normalizar_clube(time_raw)
+        if t_norm == _normalizar_clube(mandante):
+            lado = "mandante"
+        elif t_norm == _normalizar_clube(visitante):
+            lado = "visitante"
+
+    minuto_raw = gol.get("minuto") or gol.get("minute")
+    min_num, tem_acrescimo, _ = _extrair_minuto_base(minuto_raw)
+    periodo_raw = gol.get("periodo") or gol.get("half")
+    if not periodo_raw and min_num is not None:
+        if min_num <= 45:
+            periodo_raw = "1t"
+        elif min_num <= 90:
+            periodo_raw = "2t"
+        else:
+            periodo_raw = "prorrogacao"
+
+    return {
+        "jogador": jogador,
+        "autor": jogador,
+        "time": time_raw,
+        "lado": lado,
+        "minuto": minuto_raw,
+        "minuto_base": min_num,
+        "acrescimo": tem_acrescimo,
+        "periodo": periodo_raw or "tempo_normal",
+        "tipo": gol.get("tipo") or ("contra" if gol.get("gol_contra") else "normal"),
+    }
+
+
+def _normalizar_cartao(cartao: Dict[str, Any], cor: str) -> Dict[str, Any]:
+    jogador = (
+        cartao.get("jogador")
+        or cartao.get("autor")
+        or cartao.get("player")
+        or ""
+    )
+    return {
+        "jogador": jogador,
+        "time": cartao.get("time") or cartao.get("clube") or cartao.get("team") or "",
+        "minuto": cartao.get("minuto") or cartao.get("minute"),
+        "cor": cor,
+    }
+
+
+def _normalizar_penaltis(penaltis: Any) -> Optional[Dict[str, Any]]:
+    if not penaltis:
         return None
+    if isinstance(penaltis, dict):
+        mandante = penaltis.get("mandante")
+        visitante = penaltis.get("visitante")
+        score_text = penaltis.get("score_text") or penaltis.get("placar_penaltis")
+        if not score_text and mandante is not None and visitante is not None:
+            score_text = f"{mandante} x {visitante}"
+        vencedor = penaltis.get("vencedor")
+        if not vencedor and mandante is not None and visitante is not None and mandante != visitante:
+            vencedor = "mandante" if mandante > visitante else "visitante"
+        return {
+            "mandante": mandante,
+            "visitante": visitante,
+            "score_text": score_text,
+            "placar_penaltis": score_text,
+            "vencedor": vencedor,
+            "cobrancas": penaltis.get("cobrancas") or [],
+        }
+    return {"score_text": str(penaltis), "placar_penaltis": str(penaltis)}
 
 
-def _chave_confronto(match):
-    """Gera chave única (times ordenados + data BRT) para eliminar jogos duplicados."""
-    home = _normalizar_texto((match.get("home_team") or {}).get("name"))
-    away = _normalizar_texto((match.get("away_team") or {}).get("name"))
-    times_ord = tuple(sorted([home, away]))
+def _mapear_evento_espn(ev: Dict[str, Any], slug: str, fallback_base: Dict[str, Any]) -> Dict[str, Any]:
+    competitions = ev.get("competitions") or []
+    comp = competitions[0] if competitions else {}
+    competitors = comp.get("competitors") or []
 
-    dt_brt = _parse_iso_brt(match.get("date"))
-    dia_brt = dt_brt.strftime("%Y-%m-%d") if dt_brt else str(match.get("date") or "")[:10]
-    return (times_ord, dia_brt)
+    home = next((c for c in competitors if c.get("homeAway") == "home"), competitors[0] if competitors else {})
+    away = next((c for c in competitors if c.get("homeAway") == "away"), competitors[1] if len(competitors) > 1 else {})
 
+    home_team = home.get("team") or {}
+    away_team = away.get("team") or {}
+    mandante = home_team.get("shortDisplayName") or home_team.get("displayName") or fallback_base["mandante"]
+    visitante = away_team.get("shortDisplayName") or away_team.get("displayName") or fallback_base["visitante"]
 
-def _inferir_rodada_por_data(date_str, rodada_espn=None):
-    """Mantém a rodada informada quando disponível e respeita o intervalo 1..38."""
-    if rodada_espn:
-        try:
-            return max(1, min(MAX_RODADAS, int(rodada_espn)))
-        except (TypeError, ValueError):
-            pass
+    status_obj = comp.get("status") or ev.get("status") or {}
+    status_type = status_obj.get("type") or {}
+    state_espn = (status_type.get("state") or "").lower()
+    name_espn = (status_type.get("name") or "").lower()
+    completed_espn = bool(status_type.get("completed"))
 
-    dt_brt = _parse_iso_brt(date_str)
-    if dt_brt and dt_brt.year == 2026:
-        data_jogo = dt_brt.date()
-        if data_jogo <= datetime(2026, 11, 20).date():
-            return 35
-        if data_jogo <= datetime(2026, 11, 24).date():
-            return 36
-        if data_jogo <= datetime(2026, 11, 30).date():
-            return 37
-        return 38
-    return RODADA_INICIAL_FOCO
+    periodo_num = status_obj.get("period")
+    relogio = status_obj.get("displayClock")
+    minuto_num, _, _ = _extrair_minuto_base(relogio)
 
-
-def _timestamp_jogo(date_str):
-    """Retorna timestamp inteiro para ordenação cronológica estável."""
-    dt_brt = _parse_iso_brt(date_str)
-    return int(dt_brt.timestamp()) if dt_brt else 0
-
-
-def formatar_status_tempo(date_str, state, status_detail):
-    """Formata datas de jogos agendados (PRE) em BRT."""
-    if state != "pre" or not date_str:
-        return status_detail or "Agendado"
-
-    dt_jogo_brt = _parse_iso_brt(date_str)
-    if not dt_jogo_brt:
-        return status_detail or "Agendado"
-
-    agora_brt = datetime.now(BRT)
-    delta_dias = (dt_jogo_brt.date() - agora_brt.date()).days
-    hora_minuto = dt_jogo_brt.strftime("%H:%M")
-
-    if delta_dias == 0:
-        return f"Hoje às {hora_minuto}"
-    if delta_dias == 1:
-        return f"Amanhã às {hora_minuto}"
-    return dt_jogo_brt.strftime("%d/%m às %H:%M")
-
-
-def _verificar_intervalo_espn(status_info):
-    """Consulta estritamente os campos da ESPN para confirmar intervalo."""
-    status_type = status_info.get("type", {})
-    state = (status_type.get("state") or "").lower()
-    if state not in ("in", "halftime"):
-        return False
-
-    type_name = (status_type.get("name") or "").upper()
-    description = (status_type.get("description") or "").strip().lower()
-    detail = (status_type.get("detail") or "").strip().lower()
-    short_detail = (status_type.get("shortDetail") or "").strip().lower()
-
-    if type_name == "STATUS_HALFTIME":
-        return True
-
-    termos_exatos = {"halftime", "half time", "intervalo", "ht", "intervalo em descanso"}
-    return (
-        description in termos_exatos
-        or detail in termos_exatos
-        or short_detail in termos_exatos
+    pen_m = int(home["shootoutScore"]) if str(home.get("shootoutScore", "")).isdigit() else None
+    pen_v = int(away["shootoutScore"]) if str(away.get("shootoutScore", "")).isdigit() else None
+    permite_penaltis = bool(fallback_base["permite_penaltis"])
+    penaltis = (
+        {"mandante": pen_m, "visitante": pen_v}
+        if (permite_penaltis and (pen_m is not None or pen_v is not None))
+        else None
     )
 
-
-def _extrair_gols_espn(competition, competitors):
-    """Extrai lista de gols com autor, minuto e time a partir do JSON da ESPN."""
-    mapa_times = {}
-    for comp in competitors:
-        team_id = str((comp.get("team") or {}).get("id") or "")
-        team_name = (comp.get("team") or {}).get("displayName") or (comp.get("team") or {}).get("name") or ""
-        if team_id:
-            mapa_times[team_id] = team_name
-
-    gols = []
-    for comp in competitors:
-        team_name = (comp.get("team") or {}).get("displayName") or (comp.get("team") or {}).get("name") or ""
-        for scorer in comp.get("goalScorers") or []:
-            athlete = ((scorer.get("athlete") or {}).get("displayName") or "").strip()
-            clock = ((scorer.get("clock") or {}).get("displayValue") or "").strip()
-            if athlete:
-                gols.append({
-                    "jogador": athlete,
-                    "autor": athlete,
-                    "minuto": clock or None,
-                    "time": team_name,
-                })
-
-    if gols:
-        return gols
-
-    for detail in competition.get("details") or []:
-        if not detail.get("scoringPlay"):
-            continue
-        texto = (detail.get("text") or "").strip()
-        clock = ((detail.get("clock") or {}).get("displayValue") or "").strip()
-        team_id = str(((detail.get("team") or {}).get("id")) or "")
-        team_name = mapa_times.get(team_id, "")
-        athletes = detail.get("athletesInvolved") or []
-        autor = ((athletes[0] or {}).get("displayName") or texto).strip()
-        if autor:
-            gols.append({
-                "jogador": autor,
-                "autor": autor,
-                "minuto": clock or None,
-                "time": team_name,
-            })
-
-    return gols
-
-
-def _aplicar_janela_e_estado_geral(match, agora_brt=None):
-    """
-    Regra geral para todos os jogos:
-    - Quando APENAS_AGENDADOS_SEM_JOGOS_ATIVOS é True: mantém tudo em PRE / 'agendado'
-      com abas 'ao_vivo' e 'encerrado' vazias.
-    - Quando False: 10 min antes -> LIVE; intervalo -> INTERVALO; encerrado -> ENCERRADO.
-    """
-    agora = agora_brt or datetime.now(BRT)
-    dt_jogo = _parse_iso_brt(match.get("date"))
-    status_atual = str(match.get("status") or "PRE").upper()
-    completed = bool(match.get("completed", False))
-
-    if APENAS_AGENDADOS_SEM_JOGOS_ATIVOS:
-        estado = "PRE"
-        texto = formatar_status_tempo(match.get("date"), "pre", match.get("status_text"))
-        match["completed"] = False
-        match["clock"] = None
-        match["goals"] = []
-        match["home_team"] = {
-            **dict(match.get("home_team") or {}),
-            "score": None,
-        }
-        match["away_team"] = {
-            **dict(match.get("away_team") or {}),
-            "score": None,
-        }
-    elif completed or status_atual == "ENCERRADO":
-        estado = "ENCERRADO"
-        texto = "Partida finalizada"
-    elif status_atual == "INTERVALO":
-        estado = "INTERVALO"
-        texto = "Intervalo em descanso"
-    elif status_atual == "LIVE":
-        estado = "LIVE"
-        texto = match.get("clock") or match.get("status_text") or "Em andamento"
-    else:
-        entrou_janela_10m = bool(dt_jogo and agora >= (dt_jogo - timedelta(minutes=10)))
-        if entrou_janela_10m:
-            estado = "LIVE"
-            if dt_jogo and agora < dt_jogo:
-                segundos = max(0, int((dt_jogo - agora).total_seconds()))
-                minutos = (segundos + 59) // 60
-                texto = f"Começa em {minutos} min"
-            else:
-                texto = match.get("clock") or "Em andamento"
+    if completed_espn or name_espn in STATUS_ENCERRADOS_FONTE:
+        status_raw = "encerrado"
+        encerrado = True
+    elif name_espn == "status_halftime":
+        status_raw = "intervalo"
+        encerrado = False
+    elif name_espn == "status_shootout" and permite_penaltis:
+        status_raw = "penaltis"
+        encerrado = False
+    elif state_espn == "in":
+        if periodo_num in {3, 4} and fallback_base["permite_prorrogacao"]:
+            status_raw = "prorrogacao"
+        elif periodo_num == 1:
+            status_raw = "1t"
+        elif periodo_num == 2:
+            status_raw = "2t"
         else:
-            estado = "PRE"
-            texto = formatar_status_tempo(match.get("date"), "pre", match.get("status_text"))
+            status_raw = "ao_vivo"
+        encerrado = False
+    else:
+        status_raw = "agendado"
+        encerrado = False
 
-    visual = ESTADOS_VISUAL_SERIE_A[estado]
-    match["status"] = estado
-    match["aba"] = "encerrado" if estado == "ENCERRADO" else ("ao_vivo" if estado in ("LIVE", "INTERVALO") else "agendado")
-    match["status_text"] = texto
-    match["cor_status"] = visual["cor_nome"]
-    match["cor_hex"] = visual["cor_hex"]
+    placar_m = int(home["score"]) if str(home.get("score", "")).isdigit() else None
+    placar_v = int(away["score"]) if str(away.get("score", "")).isdigit() else None
 
-    gols = list(match.get("goals") or [])
-    match["goals"] = gols
-    match["last_goal"] = gols[-1] if gols else None
-    match["last_goal_scorer"] = gols[-1]["jogador"] if gols else None
+    gols: List[Dict[str, Any]] = []
+    amarelos: List[Dict[str, Any]] = []
+    vermelhos: List[Dict[str, Any]] = []
 
-    for lado in ("home_team", "away_team"):
-        time_obj = dict(match.get(lado) or {})
-        time_obj["logo"] = _resolver_escudo_serie_a(time_obj.get("name"), time_obj.get("logo", ""))
-        match[lado] = time_obj
+    team_map = {
+        str(home_team.get("id")): mandante,
+        str(away_team.get("id")): visitante,
+    }
 
-    return match
+    for det in comp.get("details") or []:
+        tipo_txt = ((det.get("type") or {}).get("text") or "").lower()
+        clock_txt = (det.get("clock") or {}).get("displayValue")
+        athletes = det.get("athletesInvolved") or []
+        jogador = (athletes[0].get("displayName") if athletes else "") or ""
+        team_id = str(((det.get("team") or {}).get("id")) or "")
+        clube = team_map.get(team_id, "")
+        lado = "mandante" if team_id == str(home_team.get("id")) else ("visitante" if team_id == str(away_team.get("id")) else None)
 
+        if det.get("scoringPlay") or "goal" in tipo_txt or "gol" in tipo_txt:
+            es_contra = "own" in tipo_txt or "contra" in tipo_txt
+            gols.append({
+                "jogador": jogador,
+                "time": clube,
+                "lado": lado,
+                "minuto": clock_txt,
+                "periodo": "prorrogacao" if det.get("period", {}).get("number") in {3, 4} else "tempo_normal",
+                "tipo": "contra" if es_contra else "normal",
+            })
+        elif "yellow" in tipo_txt or "amarelo" in tipo_txt:
+            amarelos.append({"jogador": jogador, "time": clube, "minuto": clock_txt})
+        elif "red" in tipo_txt or "vermelho" in tipo_txt:
+            vermelhos.append({"jogador": jogador, "time": clube, "minuto": clock_txt})
 
-def _extrair_rodada_espn(data, event=None):
-    """Extrai o número da rodada da Série A na ESPN garantindo o intervalo 1..38."""
-    rodada = None
-    if isinstance(event, dict):
-        week = event.get("week") or {}
-        if isinstance(week, dict) and week.get("number"):
-            rodada = week.get("number")
-
-    if not rodada and isinstance(data, dict):
-        week = data.get("week") or {}
-        if isinstance(week, dict) and week.get("number"):
-            rodada = week.get("number")
-        elif data.get("leagues"):
-            league_week = (data["leagues"][0].get("season") or {}).get("type", {})
-            if isinstance(league_week, dict) and league_week.get("week"):
-                rodada = league_week.get("week")
-
-    try:
-        rodada_int = int(rodada)
-        return max(1, min(MAX_RODADAS, rodada_int))
-    except (TypeError, ValueError):
-        return None
-
-
-def calcular_rodada_atual_serie_a(matches, data_espn=None):
-    """Calcula automaticamente a rodada atual da Série A mantendo jogos pendentes."""
-    rodada_fonte = _extrair_rodada_espn(data_espn) or RODADA_INICIAL_FOCO
-    jogos_validos = [m for m in matches if m.get("rodada")]
-
-    if not jogos_validos:
-        return max(1, min(MAX_RODADAS, rodada_fonte))
-
-    rodadas_presentes = sorted({int(m["rodada"]) for m in jogos_validos})
-    for r in rodadas_presentes:
-        jogos_da_rodada = [m for m in jogos_validos if int(m["rodada"]) == r]
-        if any(m.get("status") in ("LIVE", "INTERVALO", "PRE") for m in jogos_da_rodada):
-            return max(1, min(MAX_RODADAS, r))
-
-    return max(1, min(MAX_RODADAS, max(rodadas_presentes)))
-
-
-def parse_espn_matches(data, rodada_padrao=None):
-    """Processa o JSON da ESPN da Série A com janela de 10m, acréscimos, gols e estados visuais."""
-    matches = []
-    if not data or not isinstance(data, dict) or "events" not in data:
-        return matches
-
-    rodada_geral = _extrair_rodada_espn(data) or rodada_padrao
-    agora_brt = datetime.now(BRT)
-
-    for event in data.get("events", []):
-        try:
-            match_id = str(event.get("id", ""))
-            name = event.get("name", "")
-            date_str = event.get("date", "")
-            dt_brt = _parse_iso_brt(date_str)
-            if APENAS_AGENDADOS_SEM_JOGOS_ATIVOS and dt_brt and dt_brt.year < TEMPORADA_ALVO:
-                continue
-
-            rodada_espn = _extrair_rodada_espn(data, event) or rodada_geral
-            rodada_evento = _inferir_rodada_por_data(date_str, rodada_espn)
-
-            status_info = event.get("status", {})
-            status_type = status_info.get("type", {})
-            state = (status_type.get("state") or "pre").lower()
-            completed = bool(status_type.get("completed", False))
-            no_intervalo = _verificar_intervalo_espn(status_info)
-            clock_raw = (
-                status_info.get("displayClock")
-                or status_type.get("shortDetail")
-                or status_type.get("detail")
-                or ""
-            )
-
-            if completed or state == "post":
-                status_code = "ENCERRADO"
-                status_detail = "Partida finalizada"
-            elif no_intervalo:
-                status_code = "INTERVALO"
-                status_detail = "Intervalo em descanso"
-            elif state == "in":
-                status_code = "LIVE"
-                status_detail = clock_raw or "Em andamento"
-            else:
-                status_code = "PRE"
-                status_detail = status_type.get("detail") or status_type.get("description", "")
-
-            competitions = event.get("competitions", [])
-            if not competitions:
-                continue
-
-            competition = competitions[0]
-            competitors = competition.get("competitors", [])
-            venue = ((competition.get("venue") or {}).get("fullName")) or "Estádio a definir"
-
-            home_team = None
-            away_team = None
-
-            for comp in competitors:
-                team_data = comp.get("team", {})
-                team_name = team_data.get("displayName") or team_data.get("name", "Time")
-                team_info = {
-                    "name": team_name,
-                    "logo": _resolver_escudo_serie_a(team_name, team_data.get("logo", "")),
-                    "score": None if status_code == "PRE" else str(comp.get("score", "0")),
-                }
-                if comp.get("homeAway") == "home":
-                    home_team = team_info
+    if (placar_m is None or placar_v is None) and gols and status_raw != "agendado":
+        calc_m = 0
+        calc_v = 0
+        for g in gols:
+            lado = g.get("lado")
+            contra = g.get("tipo") == "contra"
+            if lado == "mandante":
+                if contra:
+                    calc_v += 1
                 else:
-                    away_team = team_info
+                    calc_m += 1
+            elif lado == "visitante":
+                if contra:
+                    calc_m += 1
+                else:
+                    calc_v += 1
+        placar_m = calc_m
+        placar_v = calc_v
 
-            goals = _extrair_gols_espn(competition, competitors)
-            partida = {
-                "id": match_id,
-                "name": name,
-                "date": date_str,
-                "timestamp": _timestamp_jogo(date_str),
-                "rodada": rodada_evento,
-                "venue": venue,
-                "completed": completed or state == "post",
-                "status": status_code,
-                "status_text": status_detail,
-                "clock": clock_raw or None,
-                "goals": goals,
-                "home_team": home_team,
-                "away_team": away_team,
-            }
-            matches.append(_aplicar_janela_e_estado_geral(partida, agora_brt=agora_brt))
-        except Exception:
-            continue
+    data_iso = ev.get("date") or fallback_base["data_hora"]
+    dt_brt = _parse_iso_brt(data_iso)
+    data_texto = dt_brt.strftime("%d/%m/%Y - %H:%M") if dt_brt else fallback_base["data_texto"]
+    periodo_mapa = {1: "1t", 2: "2t", 3: "prorrogacao", 4: "prorrogacao"}
 
-    return matches
+    vencedor_tempo_normal: Optional[str] = None
+    if placar_m is not None and placar_v is not None and placar_m != placar_v:
+        vencedor_tempo_normal = "mandante" if placar_m > placar_v else "visitante"
 
-
-def _buscar_jogos_espn_serie_a():
-    """Busca jogos atuais da Série A na ESPN sem duplicar."""
-    acumulado = []
-    ids_vistos = set()
-    confrontos_vistos = set()
-
-    raw_principal = fetch_espn_data(ESPN_BRASILEIRA_URL)
-    for m in parse_espn_matches(raw_principal):
-        chave = _chave_confronto(m)
-        if m["id"] and m["id"] not in ids_vistos and chave not in confrontos_vistos:
-            acumulado.append(m)
-            ids_vistos.add(m["id"])
-            confrontos_vistos.add(chave)
-
-    return acumulado, raw_principal
-
-
-def obter_jogos_serie_a():
-    """Retorna os jogos da Série A 2027 (1.ª a 7.ª rodadas base) mesclados com a ESPN."""
-    try:
-        matches_espn, raw_principal = _buscar_jogos_espn_serie_a()
-        agora_brt = datetime.now(BRT)
-
-        matches = []
-        ids_vistos = set()
-        confrontos_vistos = set()
-
-        for base in JOGOS_BASE_BRASILEIRAO_2027:
-            item = json.loads(json.dumps(base))
-            chave = _chave_confronto(item)
-
-            if not APENAS_AGENDADOS_SEM_JOGOS_ATIVOS:
-                for espn_match in matches_espn:
-                    if _chave_confronto(espn_match) == chave:
-                        item["status"] = espn_match["status"]
-                        item["completed"] = espn_match.get("completed", False)
-                        item["clock"] = espn_match.get("clock")
-                        item["status_text"] = espn_match.get("status_text")
-                        item["goals"] = espn_match.get("goals") or []
-                        if espn_match.get("date"):
-                            item["date"] = espn_match["date"]
-                            item["timestamp"] = _timestamp_jogo(espn_match["date"])
-                        if espn_match.get("venue") and espn_match["venue"] != "Estádio a definir":
-                            item["venue"] = espn_match["venue"]
-                        if espn_match.get("home_team") and espn_match["home_team"].get("score") is not None:
-                            item["home_team"]["score"] = espn_match["home_team"]["score"]
-                        if espn_match.get("away_team") and espn_match["away_team"].get("score") is not None:
-                            item["away_team"]["score"] = espn_match["away_team"]["score"]
-                        break
-
-            item = _aplicar_janela_e_estado_geral(item, agora_brt=agora_brt)
-            matches.append(item)
-            ids_vistos.add(item["id"])
-            confrontos_vistos.add(chave)
-
-        if not APENAS_AGENDADOS_SEM_JOGOS_ATIVOS:
-            for m in matches_espn:
-                chave = _chave_confronto(m)
-                if m["id"] not in ids_vistos and chave not in confrontos_vistos:
-                    matches.append(_aplicar_janela_e_estado_geral(m, agora_brt=agora_brt))
-                    ids_vistos.add(m["id"])
-                    confrontos_vistos.add(chave)
-
-        rodada_atual = calcular_rodada_atual_serie_a(matches, raw_principal)
-        for m in matches:
-            m["rodada_atual"] = rodada_atual
-
-        matches.sort(
-            key=lambda item: (
-                int(item.get("rodada") or 1),
-                0 if item.get("timestamp") else 1,
-                int(item.get("timestamp") or 0),
-                item.get("id") or "",
-            )
-        )
-        return matches
-    except Exception as e:
-        print(f"Erro em obter_jogos_serie_a: {e}")
-        return []
-
-
-def obter_jogos_serie_a_por_abas():
-    """Retorna as abas separadas: apenas 'agendado' populado; 'ao_vivo' e 'encerrado' vazios."""
-    matches = obter_jogos_serie_a()
     return {
-        "agendado": [m for m in matches if m.get("aba") == "agendado"],
-        "ao_vivo": [m for m in matches if m.get("aba") == "ao_vivo"],
-        "encerrado": [m for m in matches if m.get("aba") == "encerrado"],
+        "id": ev.get("id") or fallback_base["id"],
+        "name": f"{mandante} vs {visitante}",
+        "competicao": NOMES_COMPETICOES.get(slug, fallback_base["competicao"]),
+        "fase": fallback_base["fase"],
+        "status_fase": "confirmada" if dt_brt else fallback_base["status_fase"],
+        "rodada": fallback_base["rodada"],
+        "permite_prorrogacao": fallback_base["permite_prorrogacao"],
+        "permite_penaltis": permite_penaltis,
+        "data_hora": data_iso,
+        "data_texto": data_texto,
+        "estadio": _obter_estadio_mandante(mandante, fallback_base["estadio"]),
+        "mandante": mandante,
+        "visitante": visitante,
+        "escudo_mandante": _obter_escudo(mandante, home_team.get("logo")),
+        "escudo_visitante": _obter_escudo(visitante, away_team.get("logo")),
+        "placar_mandante": placar_m,
+        "placar_visitante": placar_v,
+        "placar": f"{placar_m} - {placar_v}" if (placar_m is not None and placar_v is not None) else "vs",
+        "vencedor": vencedor_tempo_normal,
+        "minuto": minuto_num if minuto_num is not None else relogio,
+        "periodo": periodo_mapa.get(periodo_num),
+        "status": status_raw,
+        "encerrado": encerrado,
+        "teve_prorrogacao": bool(fallback_base["permite_prorrogacao"] and (periodo_num in {3, 4} or name_espn == "status_final_aet")),
+        "foi_para_penaltis": bool(permite_penaltis and (penaltis or name_espn in {"status_shootout", "status_final_pen"})),
+        "gols": gols,
+        "cartoes_amarelos": amarelos,
+        "cartoes_vermelhos": vermelhos,
+        "penaltis": penaltis,
     }
 
 
-def obter_rodada_atual_serie_a():
-    """Retorna o número inteiro da rodada atual da Série A."""
-    matches = obter_jogos_serie_a()
-    if matches and matches[0].get("rodada_atual"):
-        return matches[0]["rodada_atual"]
-    return RODADA_INICIAL_FOCO
+class SportsService:
+    POLLING_SEGUNDOS = 30
+    _cache_jogos: Dict[str, List[Dict[str, Any]]] = {}
+    _polling_task: Optional[asyncio.Task] = None
 
+    @classmethod
+    def _normalizar_slug(cls, sport: str) -> str:
+        chave = (sport or "").strip().lower()
+        return ALIAS_COMPETICOES.get(chave, chave)
 
-def obter_jogos_serie_b():
-    """Mantida apenas para compatibilidade de importação no main.py."""
-    return []
+    @classmethod
+    def _buscar_espn(cls, slug: str) -> List[Dict[str, Any]]:
+        leagues = ESPN_LEAGUES_POR_SLUG.get(slug) or []
+        if slug == "supercopa":
+            bases = JOGOS_SUPERCOPA_2027
+        elif slug == "recopa":
+            bases = JOGOS_RECOPA_2027
+        elif slug == "brasileirao":
+            bases = JOGOS_BRASILEIRAO_2027_R8
+        else:
+            bases = []
+
+        resultados: List[Dict[str, Any]] = []
+
+        for league in leagues:
+            url = f"{ESPN_BASE_URL}/{league}/scoreboard"
+            req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "SportsAPI/1.0"})
+            try:
+                with urllib.request.urlopen(req, timeout=8) as resp:
+                    payload = json.loads(resp.read().decode("utf-8"))
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, ValueError):
+                continue
+
+            events = payload.get("events") or []
+            for ev in events:
+                titulo = (ev.get("name") or "").lower()
+                if slug == "supercopa" and ("flamengo" in titulo and "palmeiras" in titulo):
+                    resultados.append(_mapear_evento_espn(ev, slug, bases[0]))
+                elif slug == "recopa" and ("palmeiras" in titulo and "boca" in titulo):
+                    base_idx = 1 if len(resultados) > 0 else 0
+                    resultados.append(_mapear_evento_espn(ev, slug, bases[min(base_idx, len(bases) - 1)]))
+                elif slug == "brasileirao":
+                    for base in bases:
+                        m_norm = _normalizar_clube(base["mandante"])
+                        v_norm = _normalizar_clube(base["visitante"])
+                        if m_norm in titulo and v_norm in titulo:
+                            resultados.append(_mapear_evento_espn(ev, slug, base))
+                            break
+
+            if resultados:
+                break
+
+        return resultados
+
+    @classmethod
+    def buscar_fonte_externa(cls, sport: str) -> List[Dict[str, Any]]:
+        slug = cls._normalizar_slug(sport)
+        jogos_espn = cls._buscar_espn(slug)
+        if jogos_espn:
+            return jogos_espn
+        if slug in cls._cache_jogos and cls._cache_jogos[slug]:
+            return [dict(item) for item in cls._cache_jogos[slug]]
+        if slug == "supercopa":
+            return [dict(item) for item in JOGOS_SUPERCOPA_2027]
+        if slug == "recopa":
+            return [dict(item) for item in JOGOS_RECOPA_2027]
+        if slug == "brasileirao":
+            return [dict(item) for item in JOGOS_BRASILEIRAO_2027_R8]
+        return []
+
+    @classmethod
+    def _obter_jogos_sincronos(cls, slug: str) -> List[Dict[str, Any]]:
+        if slug in cls._cache_jogos and cls._cache_jogos[slug]:
+            return [dict(item) for item in cls._cache_jogos[slug]]
+        jogos = cls.buscar_fonte_externa(slug)
+        cls._cache_jogos[slug] = [dict(item) for item in jogos]
+        return jogos
+
+    @classmethod
+    def enriquecer_jogo(cls, jogo: Dict[str, Any], agora: Optional[datetime] = None) -> Dict[str, Any]:
+        now = (agora or datetime.now(TZ_BRT)).astimezone(TZ_BRT)
+        item = dict(jogo)
+
+        mandante = item.get("mandante") or ""
+        visitante = item.get("visitante") or ""
+        escudo_mandante = _obter_escudo(mandante, item.get("escudo_mandante"))
+        escudo_visitante = _obter_escudo(visitante, item.get("escudo_visitante"))
+
+        item["estadio"] = _obter_estadio_mandante(mandante, item.get("estadio"))
+        item["escudo_mandante"] = escudo_mandante
+        item["escudo_visitante"] = escudo_visitante
+        item["home_logo"] = escudo_mandante
+        item["away_logo"] = escudo_visitante
+
+        gols_raw = item.get("gols") or []
+        gols = [_normalizar_gol(g, mandante, visitante) for g in gols_raw if isinstance(g, dict)]
+
+        amarelos_raw = item.get("cartoes_amarelos") or []
+        vermelhos_raw = item.get("cartoes_vermelhos") or []
+        amarelos = [_normalizar_cartao(c, "amarelo") for c in amarelos_raw if isinstance(c, dict)]
+        vermelhos = [_normalizar_cartao(c, "vermelho") for c in vermelhos_raw if isinstance(c, dict)]
+
+        permite_prorrogacao = bool(item.get("permite_prorrogacao", True))
+        permite_penaltis = bool(item.get("permite_penaltis", True))
+        penaltis = _normalizar_penaltis(item.get("penaltis")) if permite_penaltis else None
+
+        status_raw = (item.get("status") or "agendado").strip().lower()
+        encerrado_fonte = bool(item.get("encerrado")) or (status_raw in STATUS_ENCERRADOS_FONTE)
+        inicio = _parse_iso_brt(item.get("data_hora"))
+
+        teve_prorrogacao = bool(
+            permite_prorrogacao
+            and (
+                item.get("teve_prorrogacao")
+                or status_raw in {"prorrogacao", "extra_time", "et", "aet", "encerrado_prorrogacao"}
+                or any((g.get("periodo") == "prorrogacao") for g in gols)
+            )
+        )
+        foi_para_penaltis = bool(
+            permite_penaltis
+            and (
+                item.get("foi_para_penaltis")
+                or penaltis is not None
+                or status_raw in {"penaltis", "penalties", "pen", "encerrado_penaltis"}
+            )
+        )
+
+        em_prorrogacao = False
+        em_penaltis = False
+
+        if encerrado_fonte:
+            status_final = "encerrado"
+            if foi_para_penaltis:
+                tempo_jogo = "Encerrado (Pênaltis)"
+            elif teve_prorrogacao:
+                tempo_jogo = "Encerrado (Prorrogação)"
+            else:
+                tempo_jogo = item.get("tempo_jogo") or "Encerrado"
+            cor_hex = "#64748B"
+        elif status_raw in {"intervalo", "ht"}:
+            status_final = "ao_vivo"
+            tempo_jogo = "Intervalo em descanso"
+            cor_hex = "#EAB308"
+        elif (
+            status_raw in {
+                "ao_vivo",
+                "live",
+                "em_andamento",
+                "1t",
+                "primeiro_tempo",
+                "1h",
+                "2t",
+                "segundo_tempo",
+                "2h",
+                "acrescimos",
+                "stoppage",
+                "prorrogacao",
+                "extra_time",
+                "et",
+                "et1",
+                "et2",
+                "penaltis",
+                "penalties",
+                "shootout",
+            }
+            or item.get("minuto") is not None
+            or (inicio is not None and now >= (inicio - timedelta(minutes=10)))
+        ):
+            status_final, tempo_jogo, cor_hex, em_prorrogacao, em_penaltis = (
+                _classificar_por_minuto_e_periodo(
+                    minuto=item.get("minuto"),
+                    periodo=item.get("periodo"),
+                    status_raw=status_raw,
+                )
+            )
+            if not permite_prorrogacao:
+                em_prorrogacao = False
+            if not permite_penaltis:
+                em_penaltis = False
+            if item.get("tempo_jogo") and status_raw not in {"agendado", "live", "ao_vivo"}:
+                tempo_jogo = item["tempo_jogo"]
+        else:
+            status_final = "agendado"
+            tempo_jogo = "Agendado"
+            cor_hex = "#38BDF8"
+
+        placar_m = item.get("placar_mandante")
+        placar_v = item.get("placar_visitante")
+        if placar_m is not None and placar_v is not None:
+            placar_texto = f"{placar_m} - {placar_v}"
+        else:
+            placar_texto = item.get("placar") or "vs"
+
+        vencedor = item.get("vencedor")
+        if not vencedor and placar_m is not None and placar_v is not None and placar_m != placar_v:
+            vencedor = "mandante" if placar_m > placar_v else "visitante"
+        if penaltis and penaltis.get("vencedor"):
+            vencedor = penaltis["vencedor"]
+
+        item.update(
+            {
+                "fonte": "espn",
+                "status": status_final,
+                "encerrado": status_final == "encerrado",
+                "tempo_jogo": tempo_jogo,
+                "cor_hex": cor_hex,
+                "polling_segundos": cls.POLLING_SEGUNDOS,
+                "placar": placar_texto,
+                "vencedor": vencedor,
+                "gols": gols,
+                "total_gols": len(gols),
+                "artilheiros_gols": [
+                    {
+                        "jogador": g["jogador"],
+                        "time": g["time"],
+                        "minuto": g["minuto"],
+                        "periodo": g["periodo"],
+                    }
+                    for g in gols
+                    if g.get("jogador")
+                ],
+                "cartoes_amarelos": amarelos,
+                "cartoes_vermelhos": vermelhos,
+                "tem_cartoes": bool(amarelos or vermelhos),
+                "permite_prorrogacao": permite_prorrogacao,
+                "permite_penaltis": permite_penaltis,
+                "teve_prorrogacao": teve_prorrogacao,
+                "foi_para_penaltis": foi_para_penaltis,
+                "em_prorrogacao": em_prorrogacao,
+                "em_penaltis": em_penaltis,
+                "penaltis": penaltis,
+                "penaltis_mandante": penaltis["mandante"] if penaltis else None,
+                "penaltis_visitante": penaltis["visitante"] if penaltis else None,
+                "placar_penaltis": penaltis["placar_penaltis"] if penaltis else None,
+            }
+        )
+        return item
+
+    @classmethod
+    def listar_jogos(cls, sport: str, aba: Optional[str] = None) -> Dict[str, Any]:
+        slug = cls._normalizar_slug(sport)
+        jogos_brutos = cls._obter_jogos_sincronos(slug)
+        jogos = [cls.enriquecer_jogo(j) for j in jogos_brutos]
+
+        aba_norm = (aba or "").strip().lower()
+        if aba_norm in {"agendado", "ao_vivo", "encerrado"}:
+            filtrados = [j for j in jogos if j["status"] == aba_norm]
+        else:
+            filtrados = jogos
+
+        return {
+            "competicao": NOMES_COMPETICOES.get(slug, slug),
+            "slug": slug,
+            "fonte": "espn",
+            "aba": aba_norm or "todos",
+            "polling_segundos": cls.POLLING_SEGUNDOS,
+            "total": len(filtrados),
+            "contadores": {
+                "todos": len(jogos),
+                "agendado": sum(1 for j in jogos if j["status"] == "agendado"),
+                "ao_vivo": sum(1 for j in jogos if j["status"] == "ao_vivo"),
+                "encerrado": sum(1 for j in jogos if j["status"] == "encerrado"),
+            },
+            "partidas": filtrados,
+        }
+
+    @classmethod
+    def obter_supercopa_2027(cls, aba: Optional[str] = None) -> Dict[str, Any]:
+        return cls.listar_jogos(sport="supercopa", aba=aba)
+
+    @classmethod
+    def obter_recopa_2027(cls, aba: Optional[str] = None) -> Dict[str, Any]:
+        return cls.listar_jogos(sport="recopa", aba=aba)
+
+    @classmethod
+    def obter_brasileirao_2027(cls, aba: Optional[str] = None) -> Dict[str, Any]:
+        return cls.listar_jogos(sport="brasileirao", aba=aba)
+
+    @classmethod
+    async def _loop_polling(cls, alvos: List[str]) -> None:
+        while True:
+            for slug in alvos:
+                norm = cls._normalizar_slug(slug)
+                cls._cache_jogos[norm] = cls.buscar_fonte_externa(norm)
+            await asyncio.sleep(cls.POLLING_SEGUNDOS)
+
+    @classmethod
+    async def iniciar_polling_background(
+        cls,
+        alvos: Optional[List[str]] = None,
+        intervalo_segundos: Optional[int] = None,
+    ) -> None:
+        if intervalo_segundos is not None:
+            cls.POLLING_SEGUNDOS = max(5, int(intervalo_segundos))
+        if cls._polling_task and not cls._polling_task.done():
+            return
+        lista = alvos or ["supercopa", "recopa", "brasileirao"]
+        cls._polling_task = asyncio.create_task(cls._loop_polling(lista))
