@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from __future__ import annotations
-
 import asyncio
 import json
 import os
@@ -940,6 +938,10 @@ class SportsService:
 
     @classmethod
     def obter_tabela_brasileirao_2027(cls) -> Dict[str, Any]:
+        forcar_zerada = (
+            os.getenv("BRASILEIRAO_TABELA_ZERADA", "true")
+        ).strip().lower() in {"1", "true", "sim", "yes"}
+
         jogos_todos = [cls.enriquecer_jogo(j) for j in cls._obter_jogos_sincronos()]
         contador_rodadas = cls.calcular_contador_rodadas(jogos_todos)
 
@@ -965,39 +967,40 @@ class SportsService:
             for clube in clubes_set
         }
 
-        for jogo in jogos_todos:
-            if not jogo.get("encerrado"):
-                continue
-            gm = jogo.get("placar_mandante")
-            gv = jogo.get("placar_visitante")
-            if gm is None or gv is None:
-                continue
+        if not forcar_zerada:
+            for jogo in jogos_todos:
+                if not jogo.get("encerrado"):
+                    continue
+                gm = jogo.get("placar_mandante")
+                gv = jogo.get("placar_visitante")
+                if gm is None or gv is None:
+                    continue
 
-            m = jogo["mandante"]
-            v = jogo["visitante"]
-            if m not in stats or v not in stats:
-                continue
+                m = jogo["mandante"]
+                v = jogo["visitante"]
+                if m not in stats or v not in stats:
+                    continue
 
-            stats[m]["jogos"] += 1
-            stats[v]["jogos"] += 1
-            stats[m]["gols_pro"] += gm
-            stats[m]["gols_contra"] += gv
-            stats[v]["gols_pro"] += gv
-            stats[v]["gols_contra"] += gm
+                stats[m]["jogos"] += 1
+                stats[v]["jogos"] += 1
+                stats[m]["gols_pro"] += gm
+                stats[m]["gols_contra"] += gv
+                stats[v]["gols_pro"] += gv
+                stats[v]["gols_contra"] += gm
 
-            if gm > gv:
-                stats[m]["vitorias"] += 1
-                stats[m]["pontos"] += 3
-                stats[v]["derrotas"] += 1
-            elif gv > gm:
-                stats[v]["vitorias"] += 1
-                stats[v]["pontos"] += 3
-                stats[m]["derrotas"] += 1
-            else:
-                stats[m]["empates"] += 1
-                stats[v]["empates"] += 1
-                stats[m]["pontos"] += 1
-                stats[v]["pontos"] += 1
+                if gm > gv:
+                    stats[m]["vitorias"] += 1
+                    stats[m]["pontos"] += 3
+                    stats[v]["derrotas"] += 1
+                elif gv > gm:
+                    stats[v]["vitorias"] += 1
+                    stats[v]["pontos"] += 3
+                    stats[m]["derrotas"] += 1
+                else:
+                    stats[m]["empates"] += 1
+                    stats[v]["empates"] += 1
+                    stats[m]["pontos"] += 1
+                    stats[v]["pontos"] += 1
 
         for item in stats.values():
             item["saldo_gols"] = item["gols_pro"] - item["gols_contra"]
@@ -1018,13 +1021,25 @@ class SportsService:
             for idx, clube_stats in enumerate(ordenada)
         ]
 
-        rodada_num = contador_rodadas["rodada_atual"]
+        rodada_num = 0 if forcar_zerada else contador_rodadas["rodada_atual"]
+        contador_final = (
+            {
+                "rodada_atual": 0,
+                "total_rodadas": 38,
+                "rodadas_iniciadas": [],
+                "em_andamento": False,
+                "label": "0/38",
+            }
+            if forcar_zerada
+            else contador_rodadas
+        )
+
         return {
             "competicao": "Campeonato Brasileiro Série A",
             "slug": "brasileirao",
             "rodada_numero": rodada_num,
             "rodada": f"{rodada_num}ª Rodada" if rodada_num > 0 else "0ª Rodada",
-            "contador_rodadas": contador_rodadas,
+            "contador_rodadas": contador_final,
             "fonte": "espn",
             "tabela": tabela,
         }
