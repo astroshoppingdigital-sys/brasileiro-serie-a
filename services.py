@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from __future__ import annotations
+
 import asyncio
 import json
 import os
@@ -937,6 +939,97 @@ class SportsService:
         }
 
     @classmethod
+    def obter_tabela_brasileirao_2027(cls) -> Dict[str, Any]:
+        jogos_todos = [cls.enriquecer_jogo(j) for j in cls._obter_jogos_sincronos()]
+        contador_rodadas = cls.calcular_contador_rodadas(jogos_todos)
+
+        clubes_set = set()
+        for confrontos in RODADAS_BRASILEIRAO_2027.values():
+            for mandante, visitante in confrontos:
+                clubes_set.add(mandante)
+                clubes_set.add(visitante)
+
+        stats: Dict[str, Dict[str, Any]] = {
+            clube: {
+                "clube": clube,
+                "escudo": _obter_escudo(clube),
+                "pontos": 0,
+                "jogos": 0,
+                "vitorias": 0,
+                "empates": 0,
+                "derrotas": 0,
+                "gols_pro": 0,
+                "gols_contra": 0,
+                "saldo_gols": 0,
+            }
+            for clube in clubes_set
+        }
+
+        for jogo in jogos_todos:
+            if not jogo.get("encerrado"):
+                continue
+            gm = jogo.get("placar_mandante")
+            gv = jogo.get("placar_visitante")
+            if gm is None or gv is None:
+                continue
+
+            m = jogo["mandante"]
+            v = jogo["visitante"]
+            if m not in stats or v not in stats:
+                continue
+
+            stats[m]["jogos"] += 1
+            stats[v]["jogos"] += 1
+            stats[m]["gols_pro"] += gm
+            stats[m]["gols_contra"] += gv
+            stats[v]["gols_pro"] += gv
+            stats[v]["gols_contra"] += gm
+
+            if gm > gv:
+                stats[m]["vitorias"] += 1
+                stats[m]["pontos"] += 3
+                stats[v]["derrotas"] += 1
+            elif gv > gm:
+                stats[v]["vitorias"] += 1
+                stats[v]["pontos"] += 3
+                stats[m]["derrotas"] += 1
+            else:
+                stats[m]["empates"] += 1
+                stats[v]["empates"] += 1
+                stats[m]["pontos"] += 1
+                stats[v]["pontos"] += 1
+
+        for item in stats.values():
+            item["saldo_gols"] = item["gols_pro"] - item["gols_contra"]
+
+        ordenada = sorted(
+            stats.values(),
+            key=lambda c: (
+                -c["pontos"],
+                -c["vitorias"],
+                -c["saldo_gols"],
+                -c["gols_pro"],
+                c["clube"],
+            ),
+        )
+
+        tabela = [
+            {"posicao": idx + 1, **clube_stats}
+            for idx, clube_stats in enumerate(ordenada)
+        ]
+
+        rodada_num = contador_rodadas["rodada_atual"]
+        return {
+            "competicao": "Campeonato Brasileiro Série A",
+            "slug": "brasileirao",
+            "rodada_numero": rodada_num,
+            "rodada": f"{rodada_num}ª Rodada" if rodada_num > 0 else "0ª Rodada",
+            "contador_rodadas": contador_rodadas,
+            "fonte": "espn",
+            "tabela": tabela,
+        }
+
+    @classmethod
     async def _loop_polling(cls) -> None:
         while True:
             cls._cache_jogos = cls.buscar_fonte_externa()
@@ -973,3 +1066,7 @@ def obter_jogos_serie_b(aba: Optional[str] = None) -> Dict[str, Any]:
         "contadores": {"todos": 0, "agendado": 0, "ao_vivo": 0, "encerrado": 0},
         "partidas": [],
     }
+
+
+def obter_tabela_serie_a() -> Dict[str, Any]:
+    return SportsService.obter_tabela_brasileirao_2027()
