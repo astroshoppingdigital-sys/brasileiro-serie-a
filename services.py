@@ -67,10 +67,10 @@ JANELAS_RODADAS_2027: Dict[int, str] = {
     5: "10 e 11 de março de 2027",
     6: "13, 14 e 15 de março de 2027",
     7: "20 e 21 de março de 2027",
-    8: "A confirmar",
+    8: "Aguardando data",
     9: "3, 4 e 5 de abril de 2027",
     10: "10, 11 e 12 de abril de 2027",
-    11: "A confirmar",
+    11: "Aguardando data",
     12: "24, 25 ou 26 de abril de 2027",
     13: "1, 2 ou 3 de maio de 2027",
     14: "8, 9 ou 10 de maio de 2027",
@@ -78,17 +78,17 @@ JANELAS_RODADAS_2027: Dict[int, str] = {
     16: "22, 23 ou 24 de maio de 2027",
     17: "29, 30 ou 31 de maio de 2027",
     18: "5 ou 6 de junho de 2027",
-    19: "A confirmar",
-    20: "A confirmar",
-    21: "A confirmar",
-    22: "A confirmar",
-    23: "A confirmar",
-    24: "A confirmar",
-    25: "A confirmar",
-    26: "A confirmar",
-    27: "A confirmar",
-    28: "A confirmar",
-    29: "A confirmar",
+    19: "Aguardando data",
+    20: "Aguardando data",
+    21: "Aguardando data",
+    22: "Aguardando data",
+    23: "Aguardando data",
+    24: "Aguardando data",
+    25: "Aguardando data",
+    26: "Aguardando data",
+    27: "Aguardando data",
+    28: "Aguardando data",
+    29: "Aguardando data",
     30: "6 ou 7 de outubro de 2027",
     31: "9 a 11 de outubro de 2027",
     32: "16 a 18 de outubro de 2027",
@@ -584,7 +584,7 @@ def construir_jogos_acumulados(
     mapa = rodadas or RODADAS_BRASILEIRAO_2027
     jogos: List[Dict[str, Any]] = []
     for num_rodada in sorted(mapa.keys()):
-        janela = JANELAS_RODADAS_2027.get(num_rodada, "A confirmar")
+        janela = JANELAS_RODADAS_2027.get(num_rodada, "Aguardando data")
         for idx, (mandante, visitante) in enumerate(mapa[num_rodada]):
             escudo_m = _obter_escudo(mandante)
             escudo_v = _obter_escudo(visitante)
@@ -594,14 +594,14 @@ def construir_jogos_acumulados(
                     "name": f"{mandante} vs {visitante}",
                     "competicao": "Campeonato Brasileiro Série A",
                     "fase": "Pontos Corridos",
-                    "status_fase": "horario_a_confirmar",
+                    "status_fase": "aguardando_data",
                     "rodada": f"{num_rodada}ª Rodada",
                     "rodada_numero": num_rodada,
                     "janela_rodada": janela,
                     "permite_prorrogacao": False,
                     "permite_penaltis": False,
                     "data_hora": None,
-                    "data_texto": "A confirmar",
+                    "data_texto": "Aguardando data",
                     "estadio": _obter_estadio_mandante(mandante, ""),
                     "mandante": mandante,
                     "visitante": visitante,
@@ -805,6 +805,9 @@ class SportsService:
         item["home_logo"] = escudo_m
         item["away_logo"] = escudo_v
 
+        if not item.get("data_hora"):
+            item["data_texto"] = "Aguardando data"
+
         gols = [_normalizar_gol(g, mandante, visitante) for g in (item.get("gols") or []) if isinstance(g, dict)]
         amarelos = [_normalizar_cartao(c, "amarelo") for c in (item.get("cartoes_amarelos") or []) if isinstance(c, dict)]
         vermelhos = [_normalizar_cartao(c, "vermelho") for c in (item.get("cartoes_vermelhos") or []) if isinstance(c, dict)]
@@ -905,6 +908,7 @@ class SportsService:
     ) -> Dict[str, Any]:
         jogos_todos = [cls.enriquecer_jogo(j) for j in cls._obter_jogos_sincronos()]
         contador_rodadas = cls.calcular_contador_rodadas(jogos_todos)
+        rodada_atual = contador_rodadas["rodada_atual"]
 
         jogos = jogos_todos
         if rodada is not None:
@@ -920,7 +924,8 @@ class SportsService:
         return {
             "competicao": "Campeonato Brasileiro Série A",
             "slug": "brasileirao",
-            "rodada": f"{rodada}ª Rodada" if rodada is not None else "1ª à 38ª Rodada",
+            "rodada_atual": rodada_atual,
+            "rodada": f"{rodada}ª Rodada" if rodada is not None else "Aguardando data",
             "rodadas_disponiveis": sorted(RODADAS_BRASILEIRAO_2027.keys()),
             "contador_rodadas": contador_rodadas,
             "fonte": "espn",
@@ -1038,7 +1043,7 @@ class SportsService:
             "competicao": "Campeonato Brasileiro Série A",
             "slug": "brasileirao",
             "rodada_numero": rodada_num,
-            "rodada": f"{rodada_num}ª Rodada" if rodada_num > 0 else "0ª Rodada",
+            "rodada": f"{rodada_num}ª Rodada" if rodada_num > 0 else "Aguardando data",
             "contador_rodadas": contador_final,
             "fonte": "espn",
             "tabela": tabela,
